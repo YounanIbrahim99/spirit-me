@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 7; // keep in step with version.json, index.html and sw.js
+const VERSION = 8; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
