@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 8; // keep in step with version.json, index.html and sw.js
+const VERSION = 9; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -207,7 +207,7 @@ function emblem(name, theme) {
 function langsOf(v) {
   if (v.kind === 'story') return [uiLang];
   const want = verseLang === 'all' ? ['cop', 'ar', 'en'] : [verseLang], has = want.filter(l => v.text[l]);
-  return has.length ? has : [v.text[uiLang] ? uiLang : 'en'];
+  return has.length ? has : [[uiLang, 'en', 'ar'].find(l => v.text[l])];
 }
 function verseHTML(v, l, many) {
   const text = v.text[l], len = text.length;
@@ -445,7 +445,7 @@ async function renderPage() {
     const kinds = [...new Set(all.map(v => v.theme))]; if (!kinds.includes(filter)) filter = 'all';
     el.innerHTML = all.length ? `<h1>${t.savedTitle}</h1>
       ${kinds.length > 1 ? `<div class="chips">${['all', ...kinds].map(k => `<button data-filter="${k}" aria-pressed="${k === filter}">${k === 'all' ? t.theAll : t.themes[k]}</button>`).join('')}</div>` : ''}
-      <div class="grid">${all.filter(v => filter === 'all' || v.theme === filter).map(v => { const l = verseLang === 'all' ? uiLang : langsOf(v)[0]; return `<div class="tile" data-theme="${v.theme}">
+      <div class="grid">${all.filter(v => filter === 'all' || v.theme === filter).map(v => { const l = verseLang === 'all' && v.text[uiLang] ? uiLang : langsOf(v)[0]; return `<div class="tile" data-theme="${v.theme}">
         <button class="open" data-open="${v.id}"><canvas data-thumb="${v.id}"></canvas><span class="txt"><span class="q ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}">${v.text[l]}</span><b>${v.story ? v.story.title[uiLang] : ref(v)}</b></span></button>
         <button class="round" data-act="unsave" data-id="${v.id}" aria-label="${t.remove}" aria-pressed="true">${I.heart}</button></div>`; }).join('')}</div>`
       : `<div class="empty">${I.heart}<h1>${t.savedTitle}</h1><p>${t.savedEmpty}</p><button class="go" data-tab="feed">${t.winGo}</button></div>`;
