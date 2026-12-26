@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 5; // keep in step with version.json, index.html and sw.js
+const VERSION = 6; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -136,9 +136,21 @@ function paintCard(i) {
   pic.width = w; pic.height = h; pic.getContext('2d').drawImage(g.canvas, 0, 0);
   pic.dataset.done = 1; return true;
 }
+/* Opened from the Home Screen, an iPhone gives the app less height than the screen and leaves a strip at the bottom
+   that only the page's background colour can reach (WebKit bug 313800). So the floor fades into that same colour. */
+function paintFloor() {
+  const { ground } = GLASS[current ? byId[current].theme : 'courage'];
+  document.documentElement.style.backgroundColor = $('#floor').style.color = ground;
+  $('meta[name=theme-color]').content = ground;
+}
+function checkStrip() {
+  const strip = navigator.standalone && innerHeight > innerWidth && screen.height - innerHeight > 40;
+  document.documentElement.classList.toggle('strip', !!strip);
+}
 function settle(wait = 160) { clearTimeout(idle); idle = setTimeout(prepare, wait); }
 function prepare() {
   if (tab !== 'feed' || touching || document.hidden) return;
+  paintFloor();
   const i = order.indexOf(byId[current]);
   for (const k of AHEAD) if (cards[i + k] && paintCard(i + k)) return settle(40);
   /* free pictures that are far away */
@@ -151,6 +163,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ar
 let lastSize = '';
 addEventListener('resize', () => {
   const size = innerWidth + 'x' + innerHeight; if (size === lastSize) return; lastSize = size;
+  checkStrip();
   document.querySelectorAll('.pic').forEach(p => delete p.dataset.done);
   if (tab === 'feed' && current) goTo(current);
 });
@@ -288,7 +301,7 @@ function renderPage() {
   }
 }
 function show(next) {
-  tab = next;
+  tab = next; paintFloor();
   for (const id of ['feed', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
   renderChrome();
   if (tab === 'feed') { goTo(current ?? order[0].id); armPane(); } else { renderPage(); $('#' + tab).scrollTop = 0; }
@@ -350,5 +363,5 @@ async function update() {
 }
 document.addEventListener('visibilitychange', update);
 
-renderFeed(); show('feed'); update();
+checkStrip(); renderFeed(); show('feed'); update();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
