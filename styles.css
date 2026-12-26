@@ -43,8 +43,8 @@ svg.i { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-widt
 .cop { font-family: "Noto Sans Coptic", Alexandria, sans-serif; }
 
 .floor { position: fixed; z-index: 2; inset: auto 0 0; height: calc(var(--bottom) + 8px); pointer-events: none; color: #081238; background: linear-gradient(transparent, currentColor 82%); transition: color .3s; }
-.dock { bottom: var(--under); width: min(calc(100% - 28px), 400px); padding: 5px; border-radius: 32px; }
-.dock button { flex: 1; min-height: 52px; border-radius: 27px; display: grid; place-items: center; align-content: center; gap: 3px; font-size: 11.5px; font-weight: 500; transition: background .3s, color .3s; }
+.dock { bottom: var(--under); width: min(calc(100% - 20px), 430px); padding: 5px; border-radius: 32px; }
+.dock button { flex: 1; min-height: 52px; border-radius: 27px; display: grid; place-items: center; align-content: center; gap: 3px; font-size: 11px; font-weight: 500; transition: background .3s, color .3s; }
 .dock [aria-current=page] { background: rgb(255 255 255 / .15); color: var(--gold); }
 .dock [aria-current=page] svg { fill: color-mix(in srgb, currentColor 28%, transparent); }
 
@@ -62,12 +62,15 @@ svg.i { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-widt
 .verse { font-size: var(--fs); font-weight: 350; line-height: 1.26; letter-spacing: -.022em; text-wrap: pretty; }
 .verse.ar { font-family: Amiri, serif; font-weight: 400; font-size: calc(var(--fs) * 1.12); line-height: 1.68; letter-spacing: 0; }
 .verse.cop { font-weight: 400; font-size: calc(var(--fs) * .94); line-height: 1.5; letter-spacing: 0; }
+sup { font: 600 .5em/0 Alexandria, sans-serif; vertical-align: .62em; margin-inline-end: .3em; color: var(--gold); }
 .verse + .verse { margin-top: 12px; }
 
 .meta { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-.meta > div { flex: 1; min-width: 0; }
-.ref { font-size: 15px; font-weight: 600; color: var(--gold); }
-.agp { font-size: 12.5px; margin-top: 2px; color: rgb(255 255 255 / .78); }
+.where { flex: 1; min-width: 0; min-height: 48px; text-align: start; }
+.ref { display: flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 600; color: var(--gold); }
+.ref svg { width: 15px; height: 15px; stroke-width: 2.6; flex: none; }
+[dir=rtl] .ref svg, [dir=rtl] .back svg { transform: scaleX(-1); }
+.agp { display: block; line-height: 1.4; font-size: 12.5px; margin-top: 2px; color: rgb(255 255 255 / .78); }
 .round { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgb(255 255 255 / .12); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); transition: background .25s, color .25s, transform .35s var(--spring); }
 .round:active { transform: scale(.86); }
 .round[aria-pressed=true] { background: var(--gold); color: var(--ground); }
@@ -90,6 +93,20 @@ svg.i { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-widt
 .burst svg { width: 100%; height: 100%; fill: currentColor; }
 @keyframes burst { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.12); opacity: 1; } 65% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.3) translateY(-26px); opacity: 0; } }
 
+/* Stories */
+.medal { position: absolute; left: 50%; top: 25dvh; width: calc(min(60vw, 34dvh) * .74); translate: -50% -50%; }
+.emblem { display: block; width: 100%; }
+.emblem * { stroke: var(--d); stroke-width: 2.600; stroke-linejoin: round; stroke-linecap: round; }
+.emblem .d { fill: var(--d); } .emblem .rim { fill: var(--a); } .emblem .rim path:nth-child(even) { fill: var(--c); }
+.emblem .g, .emblem .g * { fill: var(--g); } .emblem .b { fill: var(--b); } .emblem .r { fill: color-mix(in srgb, var(--a) 70%, #ff5a3c); } .emblem .n { fill: #58b368; }
+.emblem .w, .emblem .w * { fill: #fff6e0; } .emblem .k { fill: var(--d); stroke: none; } .emblem .l { fill: none; }
+.beads { display: flex; gap: 5px; margin-top: 14px; }
+.beads i { flex: 1; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .22); }
+.beads .on { background: var(--gold); }
+.panel.one { padding: 14px 18px 16px; }
+.panel.one b { font-size: 14px; font-weight: 600; color: var(--gold); }
+.panel.one p { margin-top: 5px; font-size: 15.5px; line-height: 1.55; font-weight: 350; }
+
 /* Other pages */
 .page { background: radial-gradient(circle at 50% 12%, color-mix(in srgb, var(--gold) 11%, var(--ground)), var(--ground) 70%); position: relative; height: 100dvh; overflow-y: auto; padding: calc(var(--top) + 16px) 20px calc(var(--bottom) + 24px); animation: rise .45s var(--ease); scrollbar-width: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
@@ -99,6 +116,27 @@ svg.i { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-widt
 .page p { margin-top: 10px; line-height: 1.6; font-size: 15.5px; font-weight: 350; }
 .page a { color: var(--gold); }
 .go { margin-top: 20px; min-height: 50px; padding: 0 24px; border-radius: 25px; background: var(--gold); color: var(--ground); font-weight: 650; font-size: 15.5px; }
+
+.go.quiet { background: rgb(255 255 255 / .13); color: #fff; }
+.page h2 { font-size: 19px; font-weight: 600; margin-top: 28px; }
+.top { display: flex; align-items: flex-start; gap: 12px; }
+.top h1 { flex: 1; }
+
+/* The Bible: books, then chapters */
+.books { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.books button { position: relative; overflow: hidden; text-align: start; min-height: 68px; padding: 12px 15px; border-radius: 20px; background: rgb(255 255 255 / .09); }
+.books button::after { content: ""; position: absolute; inset-inline-start: 0; bottom: 0; height: 4px; width: var(--done); background: var(--gold); }
+.books b { display: block; font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.books span { font-size: 12.5px; color: rgb(255 255 255 / .78); }
+.back { display: flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 600; font-size: 15px; color: var(--gold); }
+.back svg { width: 19px; height: 19px; stroke-width: 2.4; }
+.chaps { margin-top: 12px; display: grid; gap: 2px; }
+.chaps button { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 6px 0; text-align: start; font-size: 15.5px; line-height: 1.35; font-weight: 400; }
+.chaps i { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14.5px; font-weight: 600; background: rgb(255 255 255 / .1); }
+.chaps .lit i { background: var(--gold); color: var(--ground); }
+/* Before its chapters have titles, a book shows plain numbers */
+.chaps:not(:has(span)) { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+.chaps:not(:has(span)) button { justify-content: center; }
 
 /* My window */
 .rose { display: block; width: min(100%, 48dvh, 390px); margin: 14px auto 4px !important; overflow: visible; }
@@ -128,6 +166,11 @@ svg.i { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-widt
 .empty { text-align: center; padding-top: 9dvh; }
 .empty svg { width: 76px; height: 76px; color: var(--gold); stroke-width: 1.1; }
 
+.tile.story .open { padding: 14px 12px 16px; align-items: center; gap: 10px; }
+.tile.story .emblem { width: 78%; }
+.tile.story .txt { margin: 0; padding: 0; align-items: center; text-align: center; }
+.tile.story b { margin: auto 0; padding: 0; font-size: 14.5px; line-height: 1.35; color: #fff; }
+
 /* Set up */
 .steps { list-style: none; padding: 0; margin-top: 20px; counter-reset: s; }
 .steps li { counter-increment: s; display: flex; gap: 14px; padding-bottom: 20px; position: relative; font-size: 15.5px; line-height: 1.5; font-weight: 350; }
@@ -140,7 +183,7 @@ details { margin-top: 26px; border-top: 1px solid rgb(255 255 255 / .18); }
 summary { padding: 16px 0; font-weight: 600; cursor: pointer; }
 .page .small { font-size: 14px; color: rgb(255 255 255 / .84); }
 
-.toast { position: fixed; z-index: 6; bottom: calc(var(--bottom) + 12px); left: 50%; transform: translate(-50%, 10px); max-width: 86vw; background: #fff; color: #081238; padding: 12px 20px; border-radius: 24px; font-size: 14.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .35s var(--spring); }
+.toast { position: fixed; z-index: 6; bottom: calc(var(--bottom) + 12px); left: 50%; transform: translate(-50%, 10px); width: max-content; max-width: 86vw; background: #fff; color: #081238; padding: 12px 20px; border-radius: 24px; font-size: 14.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .35s var(--spring); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* Short screens, such as Safari with its toolbars showing */

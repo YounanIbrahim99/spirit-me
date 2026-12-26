@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 6; // keep in step with version.json, index.html and sw.js
+const VERSION = 7; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -7,24 +7,26 @@ const store = {
 };
 const byId = Object.fromEntries(VERSES.map(v => [v.id, v]));
 
-const BOOKS = {
-  PSA: ['Psalm', 'مزمور'], MAT: ['Matthew', 'متى'], MRK: ['Mark', 'مرقس'], LUK: ['Luke', 'لوقا'], JHN: ['John', 'يوحنا'],
-  ACT: ['Acts', 'أعمال الرسل'], ROM: ['Romans', 'رومية'], '1CO': ['1 Corinthians', 'كورنثوس الأولى'], '2CO': ['2 Corinthians', 'كورنثوس الثانية'],
-  GAL: ['Galatians', 'غلاطية'], EPH: ['Ephesians', 'أفسس'], PHP: ['Philippians', 'فيلبي'], COL: ['Colossians', 'كولوسي'],
-  '1TH': ['1 Thessalonians', 'تسالونيكي الأولى'], '2TI': ['2 Timothy', 'تيموثاوس الثانية'], HEB: ['Hebrews', 'العبرانيين'],
-  JAS: ['James', 'يعقوب'], '1PE': ['1 Peter', 'بطرس الأولى'], '1JN': ['1 John', 'يوحنا الأولى'], REV: ['Revelation', 'الرؤيا']
-};
+const ONE = { PSA: ['Psalm', 'مزمور'] }; // a single psalm, not the whole book
+const bookName = (b, l = uiLang) => (ONE[b] ?? BOOKS[b])[l === 'ar' ? 1 : 0];
 
 const T = {
   en: {
-    read: 'Read', window: 'My window', saved: 'Saved', setup: 'Set up', all: 'All 3', lang: 'Verse language',
+    read: 'Read', bible: 'Bible', stories: 'Stories', window: 'Window', saved: 'Saved',
+    bibleTitle: 'The Bible', cont: r => `Continue ${r}`, parts: ['Old Testament', 'New Testament'], books: 'All books', keep: 'Keep reading this chapter',
+    sections: { law: 'The Law', history: 'History', wisdom: 'Songs and wisdom', prophets: 'The prophets', gospels: 'Gospels and Acts', letters: 'Letters and Revelation' },
+    readOf: (n, of) => n ? `${n} of ${of} read` : `${of} ${of === 1 ? 'chapter' : 'chapters'}`, chapter: 'In this chapter', noCop: 'This part isn’t available in Coptic yet.',
+    storiesTitle: 'Stories', storiesIntro: 'Short retellings you can swipe through. Each one links to the real passage.', from: r => `Retold from ${r}`,
+    groups: { jesus: 'Jesus', parables: 'Stories Jesus told', church: 'The first Christians', old: 'Long before Jesus' },
+    offline: 'No internet, and this part isn’t saved on your phone yet.', opening: 'Opening', getAll: 'Save the whole Bible for offline', getting: n => `Saving ${n} of 66`, gotAll: 'The whole Bible is saved on this phone', getFail: 'It stopped. Check your internet and tap again.',
+    windows: n => `You finished ${n} ${n === 1 ? 'window' : 'windows'} today.`, setup: 'Set up', all: 'All 3', lang: 'Verse language',
     why: 'What it means', act: 'Try it today', save: 'Save', isSaved: 'Saved', share: 'Share', copied: 'Verse copied', agpeya: n => `Agpeya and Coptic number: ${n}`,
     winTitle: n => n === 0 ? 'Light your window' : n === 1 ? '1 pane lit today' : `${n} panes lit today`,
-    winText: 'Each verse you read lights one pane, in the colour of its theme. A new window starts every day.',
+    winText: 'Everything you read lights a pane, in the colour of its theme. A new window starts every day.',
     winFull: 'The whole window is shining. Well done.', winGo: 'Read a verse',
-    total: n => `${n} ${n === 1 ? 'verse' : 'verses'} read since you started`, todayWord: 'Today', theAll: 'All', remove: 'Remove from saved', wait: 'Making your picture',
+    total: n => `${n} ${n === 1 ? 'card' : 'cards'} read since you started`, todayWord: 'Today', theAll: 'All', remove: 'Remove from saved', wait: 'Making your picture',
     themes: { love: 'Love', peace: 'Peace', courage: 'Courage', hope: 'Hope', faith: 'Faith', kindness: 'Kindness' },
-    savedTitle: 'Saved verses', savedEmpty: 'Tap the heart, or double tap anywhere on a verse, and it will wait for you here.',
+    savedTitle: 'Saved', savedEmpty: 'Tap the heart, or double tap anywhere on a verse, and it will wait for you here.',
     setupTitle: 'Swap the scroll', setupIntro: 'Make your iPhone open this app when you open Instagram or TikTok.',
     steps: ['Copy the link below.', 'Open the Shortcuts app and tap Automation, then the + button.', 'Choose App, pick Instagram and TikTok, and select Is Opened.',
       'Choose Run Immediately, then tap Next.', 'Create a new blank automation, add the Open URLs action, and paste the link.', 'Tap Done. Open Instagram to test it.'],
@@ -32,18 +34,25 @@ const T = {
     setupNote: 'It runs each time you open those apps. To get back in, turn the automation off in Shortcuts. Button names can differ a little between iOS versions.',
     about: 'About the texts', version: 'Version',
     credits: 'English: World English Bible. Arabic: Van Dyck. Coptic New Testament: Bohairic, Horner edition, prepared by J. Warren Wells. All three come from eBible.org and are listed there as public domain.',
-    credits2: 'Coptic Psalms: Bohairic text from <a href="https://copticscriptorium.org">Coptic Scriptorium</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We matched verse numbers, shortened some passages to the verse shown, and restored the letter ⲯ in two words.',
-    credits3: 'Explanations and examples were written for this app. They are not official Church teaching. For real questions, ask your priest.'
+    credits2: 'Coptic isn’t available for the rest of the Old Testament yet. Coptic Psalms: Bohairic text from <a href="https://copticscriptorium.org">Coptic Scriptorium</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We matched verse numbers, shortened some passages to the verse shown, and restored the letter ⲯ in two words.',
+    credits3: 'Explanations, chapter titles and stories were written for this app. They are not official Church teaching. For real questions, ask your priest.'
   },
   ar: {
-    read: 'اقرا', window: 'شباكي', saved: 'المحفوظ', setup: 'الإعداد', all: 'التلاتة', lang: 'لغة الآية',
+    read: 'اقرا', bible: 'الكتاب', stories: 'حكايات', window: 'شباكي', saved: 'المحفوظ',
+    bibleTitle: 'الكتاب المقدس', cont: r => `كمّل ${r}`, parts: ['العهد القديم', 'العهد الجديد'], books: 'كل الأسفار', keep: 'كمّل قراية الأصحاح',
+    sections: { law: 'الشريعة', history: 'التاريخ', wisdom: 'الأناشيد والحكمة', prophets: 'الأنبياء', gospels: 'الأناجيل وأعمال الرسل', letters: 'الرسايل والرؤيا' },
+    readOf: (n, of) => n ? `قريت ${num(n, 'ar')} من ${num(of, 'ar')}` : `عدد الأصحاحات: ${num(of, 'ar')}`, chapter: 'في الأصحاح ده', noCop: 'الجزء ده لسه مش متاح بالقبطي.',
+    storiesTitle: 'حكايات', storiesIntro: 'حكايات قصيرة بالمصري تقلّب فيها، وكل حكاية معاها لينك للنص الأصلي.', from: r => `محكية من ${r}`,
+    groups: { jesus: 'يسوع', parables: 'حكايات حكاها يسوع', church: 'المسيحيين الأوائل', old: 'قبل يسوع بزمان' },
+    offline: 'مفيش نت، والجزء ده لسه مش محفوظ على موبايلك.', opening: 'بنفتح', getAll: 'احفظ الكتاب كله من غير نت', getting: n => `بنحفظ ${num(n, 'ar')} من ${num(66, 'ar')}`, gotAll: 'الكتاب المقدس كله محفوظ على الموبايل', getFail: 'وقف في النص. اتأكد من النت ودوس تاني.',
+    windows: n => `خلّصت شبابيك النهارده: ${num(n, 'ar')}`, setup: 'الإعداد', all: 'التلاتة', lang: 'لغة الآية',
     why: 'يعني إيه؟', act: 'جرّبها النهارده', save: 'احفظ', isSaved: 'محفوظة', share: 'شارك', copied: 'الآية اتنسخت', agpeya: n => `رقمه في الأجبية والقبطي: ${n}`,
     winTitle: n => n === 0 ? 'نوّر شباكك' : `نوّرت النهارده: ${num(n, 'ar')}`,
-    winText: 'كل آية بتقراها بتنوّر حتة إزاز بلون موضوعها. وكل يوم بيبدأ شباك جديد.',
+    winText: 'كل حاجة بتقراها بتنوّر حتة إزاز بلون موضوعها. وكل يوم بيبدأ شباك جديد.',
     winFull: 'الشباك كله منوّر. برافو عليك!', winGo: 'اقرا آية',
-    total: n => `كل الآيات اللي قريتها من الأول: ${num(n, 'ar')}`, todayWord: 'النهارده', theAll: 'الكل', remove: 'شيل من المحفوظ', wait: 'بنجهّز الصورة',
+    total: n => `كل اللي قريته من الأول: ${num(n, 'ar')}`, todayWord: 'النهارده', theAll: 'الكل', remove: 'شيل من المحفوظ', wait: 'بنجهّز الصورة',
     themes: { love: 'محبة', peace: 'سلام', courage: 'شجاعة', hope: 'رجاء', faith: 'إيمان', kindness: 'لطف' },
-    savedTitle: 'الآيات المحفوظة', savedEmpty: 'دوس على القلب، أو دوس مرتين على أي آية، وهتلاقيها مستنياك هنا.',
+    savedTitle: 'المحفوظ', savedEmpty: 'دوس على القلب، أو دوس مرتين على أي آية، وهتلاقيها مستنياك هنا.',
     setupTitle: 'بدّل السكرول', setupIntro: 'خلّي الآيفون يفتح الأبلكيشن ده لما تفتح إنستجرام أو تيك توك.',
     steps: ['انسخ اللينك اللي تحت.', 'افتح أبلكيشن Shortcuts ودوس Automation وبعدين علامة +.', 'اختار App، وحدد Instagram و TikTok، واختار Is Opened.',
       'اختار Run Immediately ودوس Next.', 'اعمل New Blank Automation، ضيف Open URLs، والزق اللينك.', 'دوس Done. وافتح إنستجرام عشان تجرّب.'],
@@ -51,8 +60,8 @@ const T = {
     setupNote: 'هيشتغل كل مرة تفتح الأبلكيشنز دي. عشان ترجع تدخل، اقفل الـ automation من Shortcuts. أسماء الزراير ممكن تختلف شوية حسب إصدار iOS.',
     about: 'عن النصوص', version: 'الإصدار',
     credits: 'الإنجليزي: World English Bible. العربي: ترجمة فان دايك. العهد الجديد القبطي: بحيري، طبعة هورنر، إعداد J. Warren Wells. التلاتة من eBible.org ومكتوب هناك إنهم ملكية عامة.',
-    credits2: 'المزامير القبطي: نص بحيري من <a href="https://copticscriptorium.org">Coptic Scriptorium</a> برخصة <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ظبطنا أرقام الآيات، وقصّرنا بعض المقاطع على قد الآية، ورجّعنا حرف ⲯ في كلمتين.',
-    credits3: 'الشرح والأمثلة مكتوبين مخصوص للأبلكيشن ده، ومش تعليم رسمي من الكنيسة. لو عندك سؤال بجد، اسأل أبونا.'
+    credits2: 'باقي العهد القديم لسه مش متاح بالقبطي. المزامير القبطي: نص بحيري من <a href="https://copticscriptorium.org">Coptic Scriptorium</a> برخصة <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ظبطنا أرقام الآيات، وقصّرنا بعض المقاطع على قد الآية، ورجّعنا حرف ⲯ في كلمتين.',
+    credits3: 'الشرح والعناوين والحكايات مكتوبين مخصوص للأبلكيشن ده، ومش تعليم رسمي من الكنيسة. لو عندك سؤال بجد، اسأل أبونا.'
   }
 };
 
@@ -60,12 +69,16 @@ const T = {
 const today = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 let verseLang = store.get('verse', 'en');      // en | ar | cop | all
 let uiLang = store.get('ui', 'en');            // en | ar: explanations and buttons
-let saved = store.get('saved', []).filter(id => byId[id]);
-let rows = store.get('rows', []);              // { id, day }
-let tab = 'feed', current = null, fresh = 0, filter = 'all';
+let saved = store.get('saved', []);
+let rows = store.get('rows', []);              // { id, day, th: theme }
+let place = store.get('place', null);          // where they are in the Bible: { b, c, n }
+let done = store.get('done', {});              // chapters read to the end: { GEN: [1, 2] }
+let tab = 'feed', mode = 'you', current = null, fresh = 0, filter = 'all', part = null, shelf = null;
 
 function num(n, l) { return l === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n); }
-const ref = (v, l = uiLang) => `${BOOKS[v.book][l === 'ar' ? 1 : 0]} ${num(v.c, l)}${l === 'ar' ? '\u200f:\u200f' : ':'}${num(v.n, l)}`; // marks keep the chapter on the right in Arabic
+const colon = l => l === 'ar' ? '\u200f:\u200f' : ':'; // marks keep the chapter on the right in Arabic
+const refOf = (b, c, n, to = n, l = uiLang) => `${bookName(b, l)} ${num(c, l)}${colon(l)}${num(n, l)}${to > n ? (l === 'ar' ? '\u200f-\u200f' : '–') + num(to, l) : ''}`;
+const ref = (v, l = uiLang) => refOf(v.book, v.c, v.n, v.to, l);
 
 /* A fresh order each day, the same all day */
 function daily() {
@@ -75,7 +88,68 @@ function daily() {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-const order = daily();
+
+/* ---------- The Bible, one file per book ---------- */
+const files = {}, known = {}, THEMES = Object.keys(GLASS), SHELF = Object.keys(BOOKS);
+const byRef = Object.fromEntries(VERSES.map(v => [`${v.book}.${v.c}.${v.n}`, v]));
+const item = id => byId[id] ?? known[id];
+const file = b => files[b] ??= fetch(`data/bible/${b}.json?v=${VERSION}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { delete files[b]; throw e; });
+const agpeya = (c, n) => c <= 8 || c > 147 ? c : c <= 10 ? 9 : c <= 113 ? c - 1 : c <= 115 ? 113 : c === 116 ? (n <= 9 ? 114 : 115) : c === 147 ? (n <= 11 ? 146 : 147) : c - 1;
+/* A passage is a few verses that fit one screen. Its id says exactly which: GEN.1.1-3 */
+function passage(b, data, c, from, to) {
+  const id = `${b}.${c}.${from}-${to}`; if (known[id]) return known[id];
+  const note = data.k[c - 1].filter(k => k[0] <= from).at(-1), own = [...Array(to - from + 1)].map((_, i) => byRef[`${b}.${c}.${from + i}`]).find(v => v?.why);
+  const segs = Object.fromEntries(Object.entries(data.t).map(([l, t]) => [l, t[c - 1].slice(from - 1, to).map((x, i) => [from + i, x]).filter(x => x[1])]).filter(x => x[1].length));
+  return known[id] = { id, kind: 'passage', book: b, c, n: from, to, segs, theme: own?.theme ?? note?.[1] ?? THEMES[hash(b + c) % 6], ...(b === 'PSA' ? { lxx: agpeya(c, from) } : {}),
+    text: Object.fromEntries(Object.entries(segs).map(([l, x]) => [l, x.map(y => y[1]).join(' ')])), last: to >= data.t.en[c - 1].length,
+    title: note && { en: note[2], ar: note[3] }, own: !!own, why: own?.why ?? (note && { en: note[4], ar: note[5] }), do: own?.do ?? (note && { en: note[6], ar: note[7] }) };
+}
+async function chapter(b, c) {
+  const data = await file(b), g = data.g[c - 1];
+  return g.map((from, i) => passage(b, data, c, from, (g[i + 1] ?? data.t.en[c - 1].length + 1) - 1));
+}
+/* Makes sure saved passages can be shown */
+async function need(ids) {
+  await Promise.all(ids.filter(id => !item(id) && BOOKS[id.split('.')[0]]).map(async id => {
+    const [b, c, n] = id.split('.'), [from, to] = n.split('-').map(Number);
+    try { passage(b, await file(b), +c, from, to); } catch { /* offline: it shows again once online */ }
+  }));
+}
+const step = (b, c, by) => {
+  if (c + by >= 1 && c + by <= BOOKS[b][2]) return { b, c: c + by };
+  const nb = SHELF[(SHELF.indexOf(b) + by + SHELF.length) % SHELF.length];
+  return { b: nb, c: by > 0 ? 1 : BOOKS[nb][2] };
+};
+
+/* ---------- Stories: each page is one card ---------- */
+for (const st of STORIES) st.items = st.pages.map((p, i) => known[`s.${st.id}.${i + 1}`] = { id: `s.${st.id}.${i + 1}`, kind: 'story', story: st, page: i + 1, theme: st.theme, book: st.at[0], c: st.at[1], n: st.at[2], to: st.at[3], text: p,
+  ...(i === st.pages.length - 1 ? { do: st.do } : {}) });
+const keepId = v => v.kind === 'story' ? `s.${v.story.id}.1` : v.id;
+
+/* The Read feed: verses in today's order with a whole story every dozen, then on into the Bible */
+function mixed() {
+  const verses = daily(), turn = hash(today()) % STORIES.length, out = [];
+  verses.forEach((v, i) => { out.push(v); if (i % 12 === 5) { const st = STORIES[(turn + (i - 5) / 12) % STORIES.length]; if (!out.includes(st.items[0])) out.push(...st.items); } });
+  return out;
+}
+let list = mixed(), nextAt = place ? { b: place.b, c: place.c } : { b: 'GEN', c: 1 }, prevAt = null;
+const shelved = {};  // the feeds they left, so each tab returns to the same card
+function openFeed(m, l, at, next, prev = null) {
+  if (mode !== m) shelved[mode] = { list, current, nextAt, prevAt };
+  mode = m; list = l; current = at; nextAt = next; prevAt = prev; pending = null; run++;
+  renderFeed(); show('feed');
+}
+async function openBible(b, c, n = 1) {
+  const slow = setTimeout(() => toast(T[uiLang].opening), 350);
+  try {
+    const l = await chapter(b, c);
+    openFeed('bible', l, (l.find(v => v.to >= n) ?? l[0]).id, step(b, c, 1), b === 'GEN' && c === 1 ? null : step(b, c, -1));
+  } catch { toast(T[uiLang].offline); } finally { clearTimeout(slow); }
+}
+function openStory(id) {
+  const i = STORIES.findIndex(x => x.id === id);
+  openFeed('story', [...STORIES.slice(i), ...STORIES.slice(0, i)].flatMap(x => x.items), STORIES[i].items[0].id, place ? { b: place.b, c: place.c } : { b: 'MAT', c: 1 });
+}
 
 const icon = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -83,25 +157,77 @@ const I = {
   share: icon('<path d="M12 15V3.500M7.800 7.500 12 3.500l4.200 4M5.500 12v6.500a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V12"/>'),
   feed: icon('<path d="M12 6.500C10 4.800 7 4.300 3.500 4.500v13.500c3.500-.2 6.500.3 8.500 2 2-1.700 5-2.200 8.500-2V4.500C17 4.300 14 4.800 12 6.500zM12 6.500V20"/>'),
   window: icon('<path d="M5 21V10.500a7 7 0 0 1 14 0V21zM12 3.500V21M5 13h14"/>'),
+  bible: icon('<path d="M6 3.500h12.500v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM4 18.500a2 2 0 0 1 2-2h12.500M11.500 6.500v6.500M9 9h5"/>'),
+  stories: icon('<path d="M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900zM18.500 16v4.500M16.250 18.250h4.500"/>'),
+  go: icon('<path d="M9 5.500 15.500 12 9 18.500"/>'),
+  back: icon('<path d="M15 5.500 8.500 12 15 18.500"/>'),
   setup: icon('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/>')
 };
 
+/* ---------- Story emblems: small stained glass pictures ---------- */
+const ring = (n, f) => [...Array(n)].map((_, i) => f(360 / n * i)).join('');
+const EMBLEM = {
+  star: '<path class="g" d="M0-38 7-12 27-27 12-7 38 0 12 7 27 27 7 12 0 38-7 12-27 27-12 7-38 0-12-7-27-27-7-12z"/><circle class="w" r="7"/>',
+  boat: '<path class="g" d="M4-34 32 6H4z"/><path class="w" d="M-4-24-26 6h22z"/><path class="b" d="M-36 11h72L24 28h-48z"/><path class="l" d="M-40 36q10-8 20 0t20 0 20 0 20 0"/>',
+  fish: '<path class="b" d="M18 0 38-16v32z"/><path class="g" d="M-36 0C-20-24 12-24 26 0 12 24-20 24-36 0z"/><path class="l" d="M-10-14q9 14 0 28M4-14q8 14 0 28"/><circle class="k" cx="-22" cy="-4" r="3"/>',
+  bread: '<path class="g" d="M-36 8c-2-20 14-30 36-30S38-12 36 8c-1 10-8 14-16 14h-40c-8 0-15-4-16-14z"/><path class="l" d="M-18-14l8 14M-2-18l8 14M14-15l8 14"/>',
+  jar: '<path class="b" d="M-13-24C-34-14-30 14-17 34h34C30 14 34-14 13-24z"/><path class="g" d="M-15-36h30v12h-30z"/><path class="w" d="M-27 0q13 9 27 0t27 0l-3 12q-12 8-24 0t-24 0z"/>',
+  dove: '<path class="w" d="M-38 2c12 2 18-4 24-12C-10-28 6-38 28-38 26-24 22-12 14-4h24C28 16 6 26-16 20z"/><path class="g" d="M-38 2l-6 7 12 1z"/><path class="l" d="M-10-6Q4-12 14-4"/><circle class="k" cx="-24" cy="4" r="2.200"/>',
+  sheep: '<path class="k" d="M-16 14h6v20h-6zM10 14h6v20h-6z"/><path class="w" d="M-22 16c-14 0-16-18-4-20-2-14 14-20 22-10 8-8 22-2 20 8 14 2 14 20 0 22z"/><path class="g" d="M18-16c10-4 20 2 20 10S28 8 20 4c-6-4-8-16-2-20z"/><circle class="k" cx="29" cy="-7" r="2.200"/>',
+  heart: '<path class="r" d="M0 34C-26 16-38 2-38-13c0-22 28-28 38-9 10-19 38-13 38 9C38 2 26 16 0 34z"/><path class="g" d="M0 16C-12 8-18 0-18-7c0-10 13-13 18-4 5-9 18-6 18 4C18 0 12 8 0 16z"/>',
+  sun: `<g class="g">${ring(12, a => `<path d="M-5-23 0-40 5-23z" transform="rotate(${a})"/>`)}</g><circle class="w" r="19"/>`,
+  tree: '<path class="b" d="M-6 36 -4 4h8l2 32z"/><circle class="n" cx="-17" cy="-6" r="16"/><circle class="n" cx="17" cy="-6" r="16"/><circle class="n" cy="-20" r="17"/><g class="g"><circle cx="-14" cy="-8" r="4"/><circle cx="12" cy="-4" r="4"/><circle cx="2" cy="-22" r="4"/></g>',
+  house: '<path class="b" d="M-40 24h80l-8 14h-64z"/><path class="w" d="M-24-6h48v30h-48z"/><path class="r" d="M-34-4 0-36 34-4z"/><path class="g" d="M-7 24V8a7 7 0 0 1 14 0v16z"/>',
+  door: '<path class="b" d="M-28 36V-8a28 28 0 0 1 56 0v44z"/><path class="g" d="M-16 36V-6a16 16 0 0 1 32 0v42z"/><path class="w" d="M-5 36V-4a5 5 0 0 1 10 0v40z"/>',
+  lamp: '<path class="b" d="M-38 4h58c8 0 14-5 18-10 2 24-16 36-36 36S-34 22-38 4z"/><path class="g" d="M28-36c10 12 12 18 8 25-3 5-13 5-16 0-4-7 0-13 8-25z"/><path class="w" d="M-14 30h20v7h-20z"/>',
+  flame: '<path class="r" d="M2-40C6-22 28-12 26 12 24 30 12 37 0 37S-25 30-26 10C-26-4-16-8-14-20-6-16-4-10-4-6 4-14 6-26 2-40z"/><path class="g" d="M2-6C6 4 14 8 13 19 12 29 6 32 0 32s-13-4-13-14C-13 10-2 8 2-6z"/>',
+  crown: '<path class="g" d="M-36 20-38-18-18-2 0-32 18-2 38-18 36 20z"/><path class="r" d="M-36 20h72v12h-72z"/><g class="w"><circle cy="-32" r="5"/><circle cx="-38" cy="-18" r="4.500"/><circle cx="38" cy="-18" r="4.500"/></g>',
+  sea: '<path class="b" d="M-42 32C-42-14-34-34-14-34c-12 10-4 18-8 30-3 12 4 22 8 36z"/><path class="b" d="M42 32C42-14 34-34 14-34c12 10 4 18 8 30 3 12-4 22-8 36z"/><path class="g" d="M-10 34-4-6h8l6 40z"/>',
+  sling: '<path class="l" d="M-30-34C-34 6-20 22 0 24 20 22 34 6 30-34"/><path class="b" d="M-18 14h36l-6 16h-24z"/><circle class="g" cy="8" r="13"/>',
+  lion: `<g class="r">${ring(12, a => `<path d="M-11-22 0-40 11-22z" transform="rotate(${a})"/>`)}</g><circle class="g" r="24"/><circle class="k" cx="-9" cy="-5" r="3"/><circle class="k" cx="9" cy="-5" r="3"/><path class="k" d="M-5 4H5L0 10z"/><path class="l" d="M0 10q-6 8-11 3M0 10q6 8 11 3"/>`,
+  whale: '<path class="b" d="M-38 6c2-26 40-32 56-10 6 0 8-8 6-18 8 2 12 8 10 14 4-4 8-4 10-2C42 4 34 8 28 10 14 34-34 34-38 6z"/><path class="w" d="M-37 12c14 6 34 6 48 2C0 32-32 30-37 12z"/><circle class="k" cx="-20" cy="2" r="2.800"/><path class="l" d="M-12-24q-2-12-10-12M-12-24q2-12 10-12"/>',
+  egypt: '<path class="g" d="M-40 28-12-16 16 28z"/><path class="b" d="M4 28 22 0l18 28z"/><path class="w" d="M20-40l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>',
+  coins: '<circle class="b" cx="12" cy="8" r="23"/><circle class="g" cx="-12" cy="-8" r="23"/><path class="l" d="M-12-20v24M-20-12h16"/>',
+  sprout: '<path class="b" d="M-34 20q34-14 68 0l-8 16h-52z"/><path class="n" d="M0 14C-4-10-20-20-36-18-34-2-20 8 0 14z"/><path class="g" d="M0 14C2-14 14-32 34-34 36-12 22 6 0 14z"/>',
+  wheat: `<path class="l" d="M0 38V-20"/><g class="g"><path d="M0-40q9 11 0 22-9-11 0-22z"/>${[-14, 0, 14].map(y => `<path d="M3 ${y + 6}q2-16 18-18 0 16-18 18z"/><path d="M-3 ${y + 6}q-2-16-18-18 0 16 18 18z"/>`).join('')}</g>`,
+  basket: '<path class="n" d="M-38 34q-2-34 6-62 6 30 2 62zM38 34q2-34-6-62-6 30-2 62z"/><path class="b" d="M-28 6h56l-8 24h-40z"/><path class="g" d="M-22 6a22 18 0 0 1 44 0z"/><circle class="w" cx="-4" cy="0" r="8"/>',
+  cross: `<g class="g" transform="scale(2.100)"><path d="M-2.600-13h5.200v10.400h10.400v5.200h-10.400v10.400h-5.200v-10.400h-10.400v-5.200h10.400z" style="stroke-width:1.200"/></g>`,
+  hand: '<path class="g" d="M-20 36V8L-34-6c-4-6 4-11 8-7l8 8v-24c0-7 9-7 9 0v-6c0-7 10-7 10 0v5c0-7 9-7 9 0v7c0-6 9-6 9 0v34c0 11-5 16-7 25z"/><path class="l" d="M-9-26V-4M1-32V-4M10-26V-4"/>',
+  eye: '<path class="w" d="M-42 0Q0-42 42 0 0 42-42 0z"/><circle class="b" r="15"/><circle class="k" r="6"/><circle class="w" cx="-4" cy="-5" r="3"/>',
+  cloud: '<path class="w" d="M-24 14c-20 0-20-24-2-26C-22-32 6-34 12-16c18-6 32 10 22 24-4 5-8 6-14 6z"/><path class="g" d="M-4 14h12L2 24h10L-8 42l5-14h-9z"/>',
+  book: '<path class="b" d="M-40-20v46h80v-46z"/><path class="w" d="M0-20C-10-30-26-30-36-26v44c10-4 26-4 36 6zM0-20c10-10 26-10 36-6v44C26 14 10 14 0 24z"/><path class="l" d="M-28-14q12-2 20 3M-28-4q12-2 20 3M28-14q-12-2-20 3M28-4q-12-2-20 3"/>'
+};
+function emblem(name, theme) {
+  const [a, gold, b, c] = GLASS[theme].panes;
+  return `<svg class="emblem" viewBox="-60 -60 120 120" aria-hidden="true" style="--a:${a};--g:${gold};--b:${b};--c:${c};--d:${GLASS[theme].ground}"><circle class="d" r="57"/><g class="rim">${ring(16, x => `<path d="M-9.300-46.500A47.400 47.400 0 0 1 9.300-46.500L11-55.500A56.600 56.600 0 0 0-11-55.500z" transform="rotate(${x})"/>`)}</g><g transform="scale(.94)">${EMBLEM[name]}</g></svg>`;
+}
+
 /* ---------- Reading ---------- */
+/* The languages this card can really show */
+function langsOf(v) {
+  if (v.kind === 'story') return [uiLang];
+  const want = verseLang === 'all' ? ['cop', 'ar', 'en'] : [verseLang], has = want.filter(l => v.text[l]);
+  return has.length ? has : [v.text[uiLang] ? uiLang : 'en'];
+}
 function verseHTML(v, l, many) {
   const text = v.text[l], len = text.length;
-  const fs = many ? (len > 130 ? 17 : 20) : len > 190 ? 21 : len > 130 ? 25 : len > 70 ? 30 : 38;
-  return `<p class="verse ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}" style="--fs:${fs}px">${text}</p>`;
+  const fs = many ? (len > 230 ? 14.5 : len > 130 ? 17 : 20) : len > 420 ? 16 : len > 300 ? 18 : len > 190 ? 21 : len > 130 ? 25 : len > 70 ? 30 : 38;
+  const html = v.segs?.[l].length > 1 || v.segs?.[l][0][0] > v.n ? v.segs[l].map(([n, x]) => `<sup>${num(n, l)}</sup>${x}`).join(' ') : text;
+  return `<p class="verse ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}" style="--fs:${fs}px">${html}</p>`;
 }
 function cardHTML(v) {
-  const t = T[uiLang], many = verseLang === 'all', on = saved.includes(v.id);
-  return `<canvas class="pic" aria-hidden="true"></canvas><div class="body">
-    ${(many ? ['cop', 'ar', 'en'] : [verseLang]).map(l => verseHTML(v, l, many)).join('')}
-    <div class="meta"><div><p class="ref">${ref(v)}</p>${v.lxx ? `<p class="agp">${t.agpeya(num(v.lxx, uiLang))}</p>` : ''}</div>
+  const t = T[uiLang], ls = langsOf(v), st = v.story, on = saved.includes(keepId(v));
+  const small = st ? [t.from(ref(v))] : [v.title ? v.title[uiLang] : v.kind ? '' : t.keep, v.lxx ? t.agpeya(num(v.lxx, uiLang)) : '', v.kind && verseLang === 'cop' && !v.text.cop ? t.noCop : ''];
+  return `<canvas class="pic" aria-hidden="true"></canvas>${st ? `<div class="medal">${emblem(st.emblem, st.theme)}</div>` : ''}<div class="body">
+    ${ls.map(l => verseHTML(v, l, ls.length > 1)).join('')}
+    ${st ? `<div class="beads" aria-hidden="true">${st.pages.map((_, i) => `<i class="${i < v.page ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    <div class="meta"><button class="where" data-act="where"><span class="ref">${st ? st.title[uiLang] : ref(v)}${I.go}</span>${small.filter(Boolean).map(x => `<span class="agp">${x}</span>`).join('')}</button>
       <button class="round" data-act="share" aria-label="${t.share}">${I.share}</button>
-      <button class="round" data-act="save" aria-label="${t.save}" aria-pressed="${on}">${I.heart}</button></div>
-    <div class="panel" data-pane="why"><div class="seg" role="tablist">
-      <button role="tab" data-pane="why" aria-selected="true">${t.why}</button><button role="tab" data-pane="do" aria-selected="false">${t.act}</button></div>
-      <div class="stack"><p data-p="why">${v.why[uiLang]}</p><p data-p="do">${v.do[uiLang]}</p></div></div>
+      <button class="round" data-act="save" data-save="${keepId(v)}" aria-label="${t.save}" aria-pressed="${on}">${I.heart}</button></div>
+    ${st && v.do ? `<div class="panel one"><b>${t.act}</b><p>${v.do[uiLang]}</p></div>` : ''}
+    ${v.why ? `<div class="panel" data-pane="why"><div class="seg" role="tablist">
+      <button role="tab" data-pane="why" aria-selected="true">${v.kind && !v.own ? t.chapter : t.why}</button><button role="tab" data-pane="do" aria-selected="false">${t.act}</button></div>
+      <div class="stack"><p data-p="why">${v.why[uiLang]}</p><p data-p="do">${v.do[uiLang]}</p></div></div>` : ''}
   </div>`;
 }
 
@@ -115,31 +241,34 @@ function armPane() {
   timer = setTimeout(() => {
     if (tab !== 'feed' || document.hidden || !current) return;
     if (rows.some(r => r.id === current && r.day === today())) return;
-    rows.push({ id: current, day: today() }); fresh++; store.set('rows', rows);
+    rows.push({ id: current, day: today(), th: item(current).theme }); fresh++;
+    if (rows.length > 4000) { store.set('older', store.get('older', 0) + 1000); rows = rows.slice(1000); }
+    store.set('rows', rows);
   }, 3000);
 }
 /* ---------- The feed ----------
    Swiping must stay smooth, so nothing is drawn or changed while the feed moves.
    Once it rests, the nearby cards are filled in and their windows painted, one at a time. */
-let cards = [], idle, touching = false;
+let cards = [], idle, touching = false, pending = null, busy = false, run = 0;
+const index = () => list.findIndex(v => v.id === current);
 const AHEAD = [0, 1, 2, -1, 3, 4, -2];
 function fill(i) {
   const el = cards[i];
-  if (el && !el.firstChild) el.innerHTML = cardHTML(order[i]);
+  if (el && !el.firstChild) el.innerHTML = cardHTML(list[i]);
   return el;
 }
 function paintCard(i) {
   const pic = fill(i)?.querySelector('.pic'); if (!pic || pic.dataset.done) return false;
   const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), g = pressGlass();
   g.size(w, h);
-  if (!g.draw({ a: order[i], c: [w / 2, h * .25, Math.min(w * .6, h * .34)] })) return false;
+  if (!g.draw({ a: list[i], c: [w / 2, h * .25, Math.min(w * .6, h * .34)] })) return false;
   pic.width = w; pic.height = h; pic.getContext('2d').drawImage(g.canvas, 0, 0);
   pic.dataset.done = 1; return true;
 }
 /* Opened from the Home Screen, an iPhone gives the app less height than the screen and leaves a strip at the bottom
    that only the page's background colour can reach (WebKit bug 313800). So the floor fades into that same colour. */
 function paintFloor() {
-  const { ground } = GLASS[current ? byId[current].theme : 'courage'];
+  const { ground } = GLASS[item(current)?.theme ?? 'courage'];
   document.documentElement.style.backgroundColor = $('#floor').style.color = ground;
   $('meta[name=theme-color]').content = ground;
 }
@@ -151,10 +280,38 @@ function settle(wait = 160) { clearTimeout(idle); idle = setTimeout(prepare, wai
 function prepare() {
   if (tab !== 'feed' || touching || document.hidden) return;
   paintFloor();
-  const i = order.indexOf(byId[current]);
+  if (pending) join();
+  const i = index(); remember(list[i]);
   for (const k of AHEAD) if (cards[i + k] && paintCard(i + k)) return settle(40);
   /* free pictures that are far away */
   cards.forEach((c, n) => { if (Math.abs(n - i) > 6) { const p = c.querySelector('.pic[data-done]'); if (p) { p.width = p.height = 0; delete p.dataset.done; } } });
+  if (busy) return;
+  if (list.length - i < 14) grow(nextAt, 1); else if (i < 4 && prevAt) grow(prevAt, -1);
+}
+/* Fetches the next or previous chapter. It joins the feed later, once the feed is at rest. */
+async function grow({ b, c }, by) {
+  busy = true; const mine = run;
+  try {
+    const l = (await chapter(b, c)).filter(v => !list.includes(v));
+    if (mine !== run) return;
+    if (by > 0) nextAt = step(b, c, 1); else prevAt = b === 'GEN' && c === 1 ? null : step(b, c, -1);
+    pending = { l, by };
+  } catch { return setTimeout(() => { if (mine === run) settle(); }, 8000); /* offline: try again soon */ } finally { busy = false; }
+  settle(40);
+}
+function join() {
+  const { l, by } = pending, html = l.map(shell).join(''), box = $('#feed'); pending = null; if (!l.length) return;
+  if (by > 0) { box.insertAdjacentHTML('beforeend', html); list = [...list, ...l]; cards = [...box.children]; cards.slice(-l.length).forEach(c => seen.observe(c)); }
+  else {
+    const keep = cards[index()], gap = box.scrollTop - keep.offsetTop;
+    box.insertAdjacentHTML('afterbegin', html); list = [...l, ...list]; cards = [...box.children]; box.scrollTop = keep.offsetTop + gap;
+    cards.slice(0, l.length).forEach(c => seen.observe(c));
+  }
+}
+function remember(v) {
+  if (v?.kind !== 'passage') return;
+  if (place?.b !== v.book || place.c !== v.c || place.n !== v.n) store.set('place', place = { b: v.book, c: v.c, n: v.n });
+  if (v.last && !done[v.book]?.includes(v.c)) { (done[v.book] ??= []).push(v.c); store.set('done', done); }
 }
 $('#feed').addEventListener('scroll', () => settle(), { passive: true });
 $('#feed').addEventListener('touchstart', () => { touching = true; }, { passive: true });
@@ -169,29 +326,29 @@ addEventListener('resize', () => {
 });
 
 function goTo(id) {
-  const i = order.indexOf(byId[id]); if (i < 0) return;
-  current = id;
+  current = id; const i = index(); if (i < 0) return;
   for (const k of [-1, 0, 1]) fill(i + k);
   paintCard(i);
   $('#feed').scrollTop = cards[i].offsetTop;
   settle();
 }
+const shell = v => `<article class="card" data-id="${v.id}" data-theme="${v.theme}" dir="${uiLang === 'ar' ? 'rtl' : 'ltr'}"></article>`;
 function renderFeed() {
   seen.disconnect();
-  $('#feed').innerHTML = order.map(v => `<article class="card" data-id="${v.id}" data-theme="${v.theme}" dir="${uiLang === 'ar' ? 'rtl' : 'ltr'}"></article>`).join('');
+  $('#feed').innerHTML = list.map(shell).join('');
   cards = [...$('#feed').children];
-  if (tab === 'feed') goTo(current ?? order[0].id);
+  if (tab === 'feed') goTo(current ?? list[0].id);
   cards.forEach(c => seen.observe(c));
 }
 function renderChrome() {
-  const t = T[uiLang];
+  const t = T[uiLang], lit = tab === 'feed' ? { you: 'feed', bible: 'bible', story: 'stories' }[mode] : tab === 'setup' ? 'window' : tab;
   document.documentElement.lang = uiLang; document.body.dataset.tab = tab;
   $('#langs').setAttribute('aria-label', t.lang);
   $('#langs').innerHTML = [['en', 'English'], ['ar', 'عربي'], ['cop', 'ⲣⲉⲙⲛⲭⲏⲙⲓ'], ['all', t.all]]
     .map(([k, n]) => `<button data-lang="${k}" class="${k}" ${k === 'cop' ? 'aria-label="Coptic"' : ''} aria-pressed="${verseLang === k}">${n}</button>`).join('');
   $('#tabs').dir = uiLang === 'ar' ? 'rtl' : 'ltr';
-  $('#tabs').innerHTML = [['feed', t.read, I.feed], ['window', t.window, I.window], ['saved', t.saved, I.heart], ['setup', t.setup, I.setup]]
-    .map(([k, n, i]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('');
+  $('#tabs').innerHTML = [['feed', t.read, I.feed], ['bible', t.bible, I.bible], ['stories', t.stories, I.stories], ['saved', t.saved, I.heart], ['window', t.window, I.window]]
+    .map(([k, n, i]) => `<button data-tab="${k}" ${lit === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('');
 }
 
 /* ---------- My window: 12 petals, then 12 rounds, then 12 rim panes ---------- */
@@ -204,7 +361,7 @@ const PANES = [...Array(36)].map((_, i) => {
   return { d: [PETAL, ROUND, RIM][ring], a: i % 12 * 30 + (ring === 1 ? 15 : 0), heart: ['M0-33C6-41 6-51 0-59C-6-51-6-41 0-33z', 'M0-72a5.500 5.500 0 1 1 0 11a5.500 5.500 0 1 1 0-11z', ''][ring] };
 });
 function roseSVG(list, { small = false, freshCount = 0 } = {}) {
-  const n = Math.min(list.length, 36), glassOf = i => GLASS[byId[list[i].id].theme].panes;
+  const n = Math.min(list.length, 36), glassOf = i => GLASS[list[i].th ?? byId[list[i].id].theme].panes;
   const set = small ? PANES.slice(0, Math.max(12, Math.ceil(n / 12) * 12)) : PANES;
   const pane = (p, i) => {
     if (i >= n) return `<path class="off" d="${p.d}" transform="rotate(${p.a})"/>`;
@@ -228,7 +385,7 @@ function thumb(canvas, v) {
 /* One at a time, so a long list opens instantly */
 function paintThumbs(list) {
   const c = list.shift(); if (!c?.isConnected) return;
-  thumb(c, byId[c.dataset.thumb]); setTimeout(paintThumbs, 16, list);
+  thumb(c, item(c.dataset.thumb)); setTimeout(paintThumbs, 16, list);
 }
 function wrap(c, text, max) {
   const out = []; let line = '';
@@ -240,7 +397,7 @@ async function picture(v) {
   cv.width = W; cv.height = H; g.size(W, H);
   c.fillStyle = GLASS[v.theme].ground; c.fillRect(0, 0, W, H);
   if (g.draw({ a: v, c: [W / 2, 560, 500] })) c.drawImage(g.canvas, 0, 0);
-  const langs = verseLang === 'all' ? ['cop', 'ar', 'en'] : [verseLang], one = langs.length === 1;
+  const langs = langsOf(v), one = langs.length === 1;
   const font = { en: '350 Xpx Alexandria', ar: 'Xpx Amiri', cop: 'Xpx "Noto Sans Coptic"' }, lead = { en: 1.3, ar: 1.7, cop: 1.5 };
   let size = one ? 76 : 50, blocks, tall;
   do {
@@ -258,7 +415,7 @@ async function picture(v) {
 }
 async function share(v) {
   toast(T[uiLang].wait);
-  const text = (verseLang === 'all' ? ['cop', 'ar', 'en'] : [verseLang]).map(l => v.text[l]).join('\n\n') + `\n\n${ref(v)}`;
+  const text = langsOf(v).map(l => v.text[l]).join('\n\n') + `\n\n${ref(v)}`;
   const blob = await picture(v), file = blob && new File([blob], `spirit-me-${v.id}.png`, { type: 'image/png' });
   try {
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] });
@@ -268,43 +425,61 @@ async function share(v) {
 }
 
 /* ---------- Pages ---------- */
-function renderPage() {
+async function renderPage() {
   const t = T[uiLang], el = $('#' + tab);
-  el.dir = uiLang === 'ar' ? 'rtl' : 'ltr'; el.dataset.theme = current ? byId[current].theme : 'courage';
+  el.dir = uiLang === 'ar' ? 'rtl' : 'ltr'; el.dataset.theme = item(current)?.theme ?? 'courage';
   if (tab === 'window') {
-    const good = rows.filter(r => byId[r.id]), of = d => good.filter(r => r.day === d), mine = of(today());
+    const good = rows.filter(r => r.th || byId[r.id]), of = d => good.filter(r => r.day === d), mine = of(today());
     const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
     const name = new Intl.DateTimeFormat(uiLang === 'ar' ? 'ar-EG' : 'en', { weekday: 'short' });
-    el.innerHTML = `<h1>${t.winTitle(mine.length)}</h1><p>${mine.length >= 36 ? t.winFull : t.winText}</p>${roseSVG(mine, { freshCount: fresh })}
+    const full = Math.floor(mine.length / 36), now = full && mine.length % 36 === 0 ? mine.slice(-36) : mine.slice(full * 36);
+    el.innerHTML = `<div class="top"><h1>${t.winTitle(mine.length)}</h1><button class="round" data-tab="setup" aria-label="${t.setup}">${I.setup}</button></div><p>${full ? `${now.length === 36 ? t.winFull + ' ' : ''}${t.windows(full)}` : t.winText}</p>${roseSVG(now, { freshCount: Math.min(fresh, now.length) })}
       ${mine.length ? '' : `<div style="text-align:center"><button class="go" data-tab="feed">${t.winGo}</button></div>`}
       <div class="week">${days.map((d, i) => `<div class="${i === 6 ? 'now' : ''}">${roseSVG(of(today(d)), { small: true })}${i === 6 ? t.todayWord : name.format(d)}</div>`).join('')}</div>
-      ${good.length ? `<p class="small">${t.total(good.length)}</p>` : ''}`;
+      ${good.length ? `<p class="small">${t.total(good.length + store.get('older', 0))}</p>` : ''}`;
     fresh = 0;
   }
   if (tab === 'saved') {
-    const l = verseLang === 'all' ? uiLang : verseLang, all = [...saved].reverse().map(id => byId[id]);
+    await need(saved); if (tab !== 'saved') return;
+    const all = [...saved].reverse().map(item).filter(Boolean);
     const kinds = [...new Set(all.map(v => v.theme))]; if (!kinds.includes(filter)) filter = 'all';
     el.innerHTML = all.length ? `<h1>${t.savedTitle}</h1>
       ${kinds.length > 1 ? `<div class="chips">${['all', ...kinds].map(k => `<button data-filter="${k}" aria-pressed="${k === filter}">${k === 'all' ? t.theAll : t.themes[k]}</button>`).join('')}</div>` : ''}
-      <div class="grid">${all.filter(v => filter === 'all' || v.theme === filter).map(v => `<div class="tile" data-theme="${v.theme}">
-        <button class="open" data-open="${v.id}"><canvas data-thumb="${v.id}"></canvas><span class="txt"><span class="q ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}">${v.text[l]}</span><b>${ref(v)}</b></span></button>
-        <button class="round" data-act="unsave" data-id="${v.id}" aria-label="${t.remove}" aria-pressed="true">${I.heart}</button></div>`).join('')}</div>`
+      <div class="grid">${all.filter(v => filter === 'all' || v.theme === filter).map(v => { const l = verseLang === 'all' ? uiLang : langsOf(v)[0]; return `<div class="tile" data-theme="${v.theme}">
+        <button class="open" data-open="${v.id}"><canvas data-thumb="${v.id}"></canvas><span class="txt"><span class="q ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}">${v.text[l]}</span><b>${v.story ? v.story.title[uiLang] : ref(v)}</b></span></button>
+        <button class="round" data-act="unsave" data-id="${v.id}" aria-label="${t.remove}" aria-pressed="true">${I.heart}</button></div>`; }).join('')}</div>`
       : `<div class="empty">${I.heart}<h1>${t.savedTitle}</h1><p>${t.savedEmpty}</p><button class="go" data-tab="feed">${t.winGo}</button></div>`;
     paintThumbs([...el.querySelectorAll('[data-thumb]')]);
   }
+  if (tab === 'bible' && shelf) {
+    const b = shelf; let data; try { data = await file(b); } catch { shelf = null; toast(t.offline); return renderPage(); }
+    if (tab !== 'bible' || shelf !== b) return;
+    el.innerHTML = `<button class="back" data-act="books">${I.back}${t.books}</button><h1>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</h1>
+      <div class="chaps">${data.k.map((k, i) => `<button data-open="${b}.${i + 1}" class="${done[b]?.includes(i + 1) ? 'lit' : ''}"><i>${num(i + 1, uiLang)}</i>${k[0] ? `<span>${k[0][uiLang === 'ar' ? 3 : 2]}</span>` : ''}</button>`).join('')}</div>`;
+  } else if (tab === 'bible') {
+    part ??= place && SHELF.indexOf(place.b) >= 39 ? 1 : place ? 0 : 1;
+    const mine = SHELF.slice(part ? 39 : 0, part ? 66 : 39), kinds = [...new Set(mine.map(b => BOOKS[b][3]))];
+    el.innerHTML = `<h1>${t.bibleTitle}</h1>${place ? `<button class="go" data-act="continue">${t.cont(`${bookName(place.b)} ${num(place.c, uiLang)}`)}</button>` : ''}
+      <div class="chips">${t.parts.map((n, i) => `<button data-part="${i}" aria-pressed="${i === part}">${n}</button>`).join('')}</div>
+      ${kinds.map(k => `<h2>${t.sections[k]}</h2><div class="books">${mine.filter(b => BOOKS[b][3] === k).map(b => { const n = done[b]?.length ?? 0, of = BOOKS[b][2];
+        return `<button data-shelf="${b}" style="--done:${n / of * 100}%"><b>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</b><span>${t.readOf(n, of)}</span></button>`; }).join('')}</div>`).join('')}`;
+  }
+  if (tab === 'stories') el.innerHTML = `<h1>${t.storiesTitle}</h1><p>${t.storiesIntro}</p>${Object.keys(t.groups).map(g => `<h2>${t.groups[g]}</h2><div class="grid">${STORIES.filter(x => x.group === g).map(x =>
+    `<div class="tile story" data-theme="${x.theme}"><button class="open" data-open="${x.items[0].id}">${emblem(x.emblem, x.theme)}<span class="txt"><b>${x.title[uiLang]}</b></span></button></div>`).join('')}</div>`).join('')}`;
   if (tab === 'setup') {
     const local = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname);
     el.innerHTML = `<h1>${t.setupTitle}</h1><p>${t.setupIntro}</p>${local ? `<p class="warn">${t.local}</p>` : ''}
       <ol class="steps">${t.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
       <button class="go" style="margin-top:4px" data-act="copylink">${t.copy}</button><p class="small">${t.setupNote}</p>
+      <button class="go quiet" data-act="getall">${store.get('offline', false) ? t.gotAll : t.getAll}</button>
       <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
   }
 }
 function show(next) {
   tab = next; paintFloor();
-  for (const id of ['feed', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
+  for (const id of ['feed', 'bible', 'stories', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
   renderChrome();
-  if (tab === 'feed') { goTo(current ?? order[0].id); armPane(); } else { renderPage(); $('#' + tab).scrollTop = 0; }
+  if (tab === 'feed') { goTo(current ?? list[0].id); armPane(); } else { renderPage(); $('#' + tab).scrollTop = 0; }
 }
 
 /* ---------- Actions ---------- */
@@ -318,37 +493,63 @@ async function copy(text, msg) {
 }
 function setSaved(id, on) {
   saved = saved.filter(x => x !== id); if (on) saved.push(id); store.set('saved', saved);
-  const b = document.querySelector(`.card[data-id="${id}"] [data-act=save]`); if (!b) return;
-  b.setAttribute('aria-pressed', on); b.classList.remove('pop'); if (on) { void b.offsetWidth; b.classList.add('pop'); navigator.vibrate?.(12); }
+  for (const b of document.querySelectorAll(`.card [data-save="${id}"]`)) { b.setAttribute('aria-pressed', on); b.classList.remove('pop'); if (on) { void b.offsetWidth; b.classList.add('pop'); } }
+  if (on) navigator.vibrate?.(12);
 }
 let lastTap = { t: 0 };
 function doubleTap(e) {
   const card = e.target.closest('.card'); if (!card) return;
   const now = e.timeStamp, near = Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
   if (now - lastTap.t < 320 && near) {
-    setSaved(card.dataset.id, true);
+    setSaved(keepId(item(card.dataset.id)), true);
     const h = document.createElement('div'); h.className = 'burst'; h.innerHTML = I.heart; h.style.cssText = `left:${e.clientX}px;top:${e.clientY}px`;
     document.body.append(h); setTimeout(() => h.remove(), 900); lastTap = { t: 0 };
   } else lastTap = { t: now, x: e.clientX, y: e.clientY };
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return doubleTap(e);
-  const { lang, tab: next, act, open, pane, filter: kind } = b.dataset;
+  const { lang, tab: next, act, open, pane, filter: kind, part: half, shelf: book } = b.dataset, card = () => item(b.closest('.card').dataset.id);
   if (lang) {
     verseLang = lang; store.set('verse', lang);
     if (lang === 'en' || lang === 'ar') { uiLang = lang; store.set('ui', lang); }
     renderFeed(); renderChrome(); if (tab !== 'feed') renderPage();
-  } else if (next) show(next);
-  else if (open) { current = open; show('feed'); }
+  } else if (next === 'feed') {
+    if (mode !== 'you') { const y = shelved.you; openFeed('you', y.list, y.current, y.nextAt); } else show('feed');
+  } else if (next) { if (next === 'bible') shelf = null; show(next); }
+  else if (open) openItem(open);
+  else if (half) { part = +half; renderPage(); }
+  else if (book) { shelf = book; show('bible'); }
   else if (kind) { filter = kind; renderPage(); }
   else if (pane) {
     const p = b.closest('.panel'); p.dataset.pane = pane;
     p.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', x === b));
-  } else if (act === 'save') setSaved(b.closest('.card').dataset.id, b.getAttribute('aria-pressed') !== 'true');
+  } else if (act === 'save') setSaved(b.dataset.save, b.getAttribute('aria-pressed') !== 'true');
   else if (act === 'unsave') { setSaved(b.dataset.id, false); renderPage(); }
-  else if (act === 'share') share(byId[b.closest('.card').dataset.id]);
+  else if (act === 'share') share(card());
+  else if (act === 'where') { const v = card(); if (v.kind === 'passage') { shelf = v.book; show('bible'); } else openBible(v.book, v.c, v.n); }
+  else if (act === 'continue') openBible(place.b, place.c, place.n);
+  else if (act === 'books') { shelf = null; show('bible'); }
+  else if (act === 'getall') getAll(b);
   else if (act === 'copylink') copy(location.origin + location.pathname, T[uiLang].linkCopied);
 });
+
+/* From a list: a saved verse, a passage, a story or a chapter */
+function openItem(id) {
+  const [a, b, n] = id.split('.');
+  if (a === 's') openStory(b);
+  else if (BOOKS[a]) openBible(a, +b, n ? parseInt(n) : 1);
+  else { if (mode !== 'you') { const y = shelved.you; openFeed('you', y.list, id, y.nextAt); } else { current = id; show('feed'); } }
+}
+async function getAll(b) {
+  if (b.disabled) return; b.disabled = true; let n = 0; const t = T[uiLang];
+  try {
+    const box = await caches.open('spirit-me-bible'); // the same store sw.js reads when there is no internet
+    navigator.storage?.persist?.().catch(() => {});
+    for (const k of SHELF) { b.textContent = t.getting(++n); const r = await fetch(`data/bible/${k}.json?v=${VERSION}`); if (!r.ok) throw 0; await box.put(new URL(r.url).pathname, r); }
+    store.set('offline', true); b.textContent = t.gotAll;
+  } catch { b.textContent = t.getFail; }
+  b.disabled = false;
+}
 
 /* Browsers can hold an old copy for minutes. When the app opens or comes back, look for a newer one and load it once. */
 async function update() {

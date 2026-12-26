@@ -1,6 +1,6 @@
 # Spirit Me
 
-Swipe through Bible verses instead of social media. English, Arabic and Coptic, with simple explanations and everyday examples in English and Egyptian Arabic.
+Swipe through the whole Bible instead of social media. English, Arabic and Coptic (New Testament and some Psalms), with simple explanations, everyday examples and short Bible stories in English and Egyptian Arabic.
 
 No accounts and no tracking. Saved verses stay on your own device.
 
@@ -16,4 +16,4 @@ Run `node serve.js`, then open http://localhost:4173
 - Coptic Psalms: Bohairic text from [Coptic Scriptorium](https://copticscriptorium.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Verse numbers were matched, some passages were shortened to the verse shown, and the letter ⲯ was restored in two words.
 - Fonts: Alexandria, Amiri and Noto Sans Coptic, under the SIL Open Font License (see `fonts/`)
 
-The explanations were written for this app and are not official Church teaching.
+The explanations and the story retellings were written for this app and are not official Church teaching.

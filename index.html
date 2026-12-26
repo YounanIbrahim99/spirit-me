@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spirit Me</title>
-<meta name="description" content="Swipe through Bible verses in English, Arabic and Coptic, explained simply.">
+<meta name="description" content="Swipe through the whole Bible and its stories in English, Arabic and Coptic, explained simply.">
 <meta name="theme-color" content="#0b0d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,12 +12,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header class="langs" role="group" id="langs"></header>
 <main>
   <section id="feed" class="feed" tabindex="0"></section>
+  <section id="bible" class="page" hidden></section>
+  <section id="stories" class="page" hidden></section>
   <section id="window" class="page" hidden></section>
   <section id="saved" class="page" hidden></section>
   <section id="setup" class="page" hidden></section>
@@ -25,8 +27,10 @@
 <div class="floor" id="floor" aria-hidden="true"></div>
 <nav class="dock" id="tabs"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="data/verses.js?v=6"></script>
-<script src="glass.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="data/verses.js?v=7"></script>
+<script src="data/books.js?v=7"></script>
+<script src="data/stories.js?v=7"></script>
+<script src="glass.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
