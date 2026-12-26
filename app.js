@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 9; // keep in step with version.json, index.html and sw.js
+const VERSION = 10; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -14,11 +14,11 @@ const T = {
   en: {
     read: 'Read', bible: 'Bible', stories: 'Stories', window: 'Window', saved: 'Saved',
     bibleTitle: 'The Bible', cont: r => `Continue ${r}`, parts: ['Old Testament', 'New Testament'], books: 'All books', keep: 'Keep reading this chapter',
-    sections: { law: 'The Law', history: 'History', wisdom: 'Songs and wisdom', prophets: 'The prophets', gospels: 'Gospels and Acts', letters: 'Letters and Revelation' },
+    sections: { law: 'The Law', history: 'History', wisdom: 'Songs and wisdom', prophets: 'The prophets', second: 'Deuterocanonical books', gospels: 'Gospels and Acts', letters: 'Letters and Revelation' },
     readOf: (n, of) => n ? `${n} of ${of} read` : `${of} ${of === 1 ? 'chapter' : 'chapters'}`, chapter: 'In this chapter', noCop: 'This part isn’t available in Coptic yet.',
     storiesTitle: 'Stories', storiesIntro: 'Short retellings you can swipe through. Each one links to the real passage.', from: r => `Retold from ${r}`,
     groups: { jesus: 'Jesus', parables: 'Stories Jesus told', church: 'The first Christians', old: 'Long before Jesus' },
-    offline: 'No internet, and this part isn’t saved on your phone yet.', opening: 'Opening', getAll: 'Save the whole Bible for offline', getting: n => `Saving ${n} of 66`, gotAll: 'The whole Bible is saved on this phone', getFail: 'It stopped. Check your internet and tap again.',
+    offline: 'No internet, and this part isn’t saved on your phone yet.', opening: 'Opening', getAll: 'Save the whole Bible for offline', getting: n => `Saving ${n} of ${SHELF.length}`, gotAll: 'The whole Bible is saved on this phone', getFail: 'It stopped. Check your internet and tap again.',
     windows: n => `You finished ${n} ${n === 1 ? 'window' : 'windows'} today.`, setup: 'Set up', all: 'All 3', lang: 'Verse language',
     why: 'What it means', act: 'Try it today', save: 'Save', isSaved: 'Saved', share: 'Share', copied: 'Verse copied', agpeya: n => `Agpeya and Coptic number: ${n}`,
     winTitle: n => n === 0 ? 'Light your window' : n === 1 ? '1 pane lit today' : `${n} panes lit today`,
@@ -35,16 +35,17 @@ const T = {
     about: 'About the texts', version: 'Version',
     credits: 'English: World English Bible. Arabic: Van Dyck. Coptic New Testament: Bohairic, Horner edition, prepared by J. Warren Wells. All three come from eBible.org and are listed there as public domain.',
     credits2: 'Coptic isn’t available for the rest of the Old Testament yet. Coptic Psalms: Bohairic text from <a href="https://copticscriptorium.org">Coptic Scriptorium</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We matched verse numbers, shortened some passages to the verse shown, and restored the letter ⲯ in two words.',
-    credits3: 'Explanations, chapter titles and stories were written for this app. They are not official Church teaching. For real questions, ask your priest.'
+    credits3: 'Explanations, chapter titles and stories were written for this app. They are not official Church teaching. For real questions, ask your priest.',
+    credits4: 'Deuterocanonical books. Arabic: an old public translation from <a href="https://ar.wikisource.org">Arabic Wikisource</a>. Its translator isn’t named there. We filled Baruch 5:6–9 from the copy of St. Bishoy Coptic Orthodox Church, matched verse numbers and restored some hamzas. English: Douay-Rheims (older English) for Tobit, Judith, Sirach and the rest of Esther and Daniel, World English Bible for the others.'
   },
   ar: {
     read: 'اقرا', bible: 'الكتاب', stories: 'حكايات', window: 'شباكي', saved: 'المحفوظ',
     bibleTitle: 'الكتاب المقدس', cont: r => `كمّل ${r}`, parts: ['العهد القديم', 'العهد الجديد'], books: 'كل الأسفار', keep: 'كمّل قراية الأصحاح',
-    sections: { law: 'الشريعة', history: 'التاريخ', wisdom: 'الأناشيد والحكمة', prophets: 'الأنبياء', gospels: 'الأناجيل وأعمال الرسل', letters: 'الرسايل والرؤيا' },
+    sections: { law: 'الشريعة', history: 'التاريخ', wisdom: 'الأناشيد والحكمة', prophets: 'الأنبياء', second: 'الأسفار القانونية الثانية', gospels: 'الأناجيل وأعمال الرسل', letters: 'الرسايل والرؤيا' },
     readOf: (n, of) => n ? `قريت ${num(n, 'ar')} من ${num(of, 'ar')}` : `عدد الأصحاحات: ${num(of, 'ar')}`, chapter: 'في الأصحاح ده', noCop: 'الجزء ده لسه مش متاح بالقبطي.',
     storiesTitle: 'حكايات', storiesIntro: 'حكايات قصيرة بالمصري تقلّب فيها، وكل حكاية معاها لينك للنص الأصلي.', from: r => `محكية من ${r}`,
     groups: { jesus: 'يسوع', parables: 'حكايات حكاها يسوع', church: 'المسيحيين الأوائل', old: 'قبل يسوع بزمان' },
-    offline: 'مفيش نت، والجزء ده لسه مش محفوظ على موبايلك.', opening: 'بنفتح', getAll: 'احفظ الكتاب كله من غير نت', getting: n => `بنحفظ ${num(n, 'ar')} من ${num(66, 'ar')}`, gotAll: 'الكتاب المقدس كله محفوظ على الموبايل', getFail: 'وقف في النص. اتأكد من النت ودوس تاني.',
+    offline: 'مفيش نت، والجزء ده لسه مش محفوظ على موبايلك.', opening: 'بنفتح', getAll: 'احفظ الكتاب كله من غير نت', getting: n => `بنحفظ ${num(n, 'ar')} من ${num(SHELF.length, 'ar')}`, gotAll: 'الكتاب المقدس كله محفوظ على الموبايل', getFail: 'وقف في النص. اتأكد من النت ودوس تاني.',
     windows: n => `خلّصت شبابيك النهارده: ${num(n, 'ar')}`, setup: 'الإعداد', all: 'التلاتة', lang: 'لغة الآية',
     why: 'يعني إيه؟', act: 'جرّبها النهارده', save: 'احفظ', isSaved: 'محفوظة', share: 'شارك', copied: 'الآية اتنسخت', agpeya: n => `رقمه في الأجبية والقبطي: ${n}`,
     winTitle: n => n === 0 ? 'نوّر شباكك' : `نوّرت النهارده: ${num(n, 'ar')}`,
@@ -61,7 +62,8 @@ const T = {
     about: 'عن النصوص', version: 'الإصدار',
     credits: 'الإنجليزي: World English Bible. العربي: ترجمة فان دايك. العهد الجديد القبطي: بحيري، طبعة هورنر، إعداد J. Warren Wells. التلاتة من eBible.org ومكتوب هناك إنهم ملكية عامة.',
     credits2: 'باقي العهد القديم لسه مش متاح بالقبطي. المزامير القبطي: نص بحيري من <a href="https://copticscriptorium.org">Coptic Scriptorium</a> برخصة <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ظبطنا أرقام الآيات، وقصّرنا بعض المقاطع على قد الآية، ورجّعنا حرف ⲯ في كلمتين.',
-    credits3: 'الشرح والعناوين والحكايات مكتوبين مخصوص للأبلكيشن ده، ومش تعليم رسمي من الكنيسة. لو عندك سؤال بجد، اسأل أبونا.'
+    credits3: 'الشرح والعناوين والحكايات مكتوبين مخصوص للأبلكيشن ده، ومش تعليم رسمي من الكنيسة. لو عندك سؤال بجد، اسأل أبونا.',
+    credits4: 'الأسفار القانونية الثانية: العربي ترجمة قديمة من <a href="https://ar.wikisource.org">ويكي مصدر</a>، واسم المترجم مش مكتوب هناك. كمّلنا باروخ ٥: ٦-٩ من نسخة كنيسة الأنبا بيشوي القبطية، وظبطنا أرقام الآيات ورجّعنا بعض الهمزات. الإنجليزي: Douay-Rheims لطوبيا ويهوديت وابن سيراخ وتتمة أستير ودانيال، والباقي World English Bible.'
   }
 };
 
@@ -77,7 +79,8 @@ let tab = 'feed', mode = 'you', current = null, fresh = 0, filter = 'all', part 
 
 function num(n, l) { return l === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n); }
 const colon = l => l === 'ar' ? '\u200f:\u200f' : ':'; // marks keep the chapter on the right in Arabic
-const refOf = (b, c, n, to = n, l = uiLang) => `${bookName(b, l)} ${num(c, l)}${colon(l)}${num(n, l)}${to > n ? (l === 'ar' ? '\u200f-\u200f' : '–') + num(to, l) : ''}`;
+const chNo = (b, c) => BOOKS[b][4]?.[c - 1] ?? c; // the printed chapter: Rest of Daniel has 3, 13 and 14
+const refOf = (b, c, n, to = n, l = uiLang) => `${bookName(b, l)} ${num(chNo(b, c), l)}${colon(l)}${num(n, l)}${to > n ? (l === 'ar' ? '\u200f-\u200f' : '–') + num(to, l) : ''}`;
 const ref = (v, l = uiLang) => refOf(v.book, v.c, v.n, v.to, l);
 
 /* A fresh order each day, the same all day */
@@ -90,7 +93,7 @@ function daily() {
 }
 
 /* ---------- The Bible, one file per book ---------- */
-const files = {}, known = {}, THEMES = Object.keys(GLASS), SHELF = Object.keys(BOOKS);
+const files = {}, known = {}, THEMES = Object.keys(GLASS), SHELF = Object.keys(BOOKS), NEW = SHELF.indexOf('MAT');
 const byRef = Object.fromEntries(VERSES.map(v => [`${v.book}.${v.c}.${v.n}`, v]));
 const item = id => byId[id] ?? known[id];
 const file = b => files[b] ??= fetch(`data/bible/${b}.json?v=${VERSION}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { delete files[b]; throw e; });
@@ -100,7 +103,7 @@ function passage(b, data, c, from, to) {
   const id = `${b}.${c}.${from}-${to}`; if (known[id]) return known[id];
   const note = data.k[c - 1].filter(k => k[0] <= from).at(-1), own = [...Array(to - from + 1)].map((_, i) => byRef[`${b}.${c}.${from + i}`]).find(v => v?.why);
   const segs = Object.fromEntries(Object.entries(data.t).map(([l, t]) => [l, t[c - 1].slice(from - 1, to).map((x, i) => [from + i, x]).filter(x => x[1])]).filter(x => x[1].length));
-  return known[id] = { id, kind: 'passage', book: b, c, n: from, to, segs, theme: own?.theme ?? note?.[1] ?? THEMES[hash(b + c) % 6], ...(b === 'PSA' ? { lxx: agpeya(c, from) } : {}),
+  return known[id] = { id, kind: 'passage', book: b, c, n: from, to, segs, theme: own?.theme ?? note?.[1] ?? THEMES[hash(b + c) % 6], ...(b === 'PSA' && c < 151 ? { lxx: agpeya(c, from) } : {}),
     text: Object.fromEntries(Object.entries(segs).map(([l, x]) => [l, x.map(y => y[1]).join(' ')])), last: to >= data.t.en[c - 1].length,
     title: note && { en: note[2], ar: note[3] }, own: !!own, why: own?.why ?? (note && { en: note[4], ar: note[5] }), do: own?.do ?? (note && { en: note[6], ar: note[7] }) };
 }
@@ -455,11 +458,11 @@ async function renderPage() {
     const b = shelf; let data; try { data = await file(b); } catch { shelf = null; toast(t.offline); return renderPage(); }
     if (tab !== 'bible' || shelf !== b) return;
     el.innerHTML = `<button class="back" data-act="books">${I.back}${t.books}</button><h1>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</h1>
-      <div class="chaps">${data.k.map((k, i) => `<button data-open="${b}.${i + 1}" class="${done[b]?.includes(i + 1) ? 'lit' : ''}"><i>${num(i + 1, uiLang)}</i>${k[0] ? `<span>${k[0][uiLang === 'ar' ? 3 : 2]}</span>` : ''}</button>`).join('')}</div>`;
+      <div class="chaps">${data.k.map((k, i) => `<button data-open="${b}.${i + 1}" class="${done[b]?.includes(i + 1) ? 'lit' : ''}"><i>${num(chNo(b, i + 1), uiLang)}</i>${k[0] ? `<span>${k[0][uiLang === 'ar' ? 3 : 2]}</span>` : ''}</button>`).join('')}</div>`;
   } else if (tab === 'bible') {
-    part ??= place && SHELF.indexOf(place.b) >= 39 ? 1 : place ? 0 : 1;
-    const mine = SHELF.slice(part ? 39 : 0, part ? 66 : 39), kinds = [...new Set(mine.map(b => BOOKS[b][3]))];
-    el.innerHTML = `<h1>${t.bibleTitle}</h1>${place ? `<button class="go" data-act="continue">${t.cont(`${bookName(place.b)} ${num(place.c, uiLang)}`)}</button>` : ''}
+    part ??= place && SHELF.indexOf(place.b) >= NEW ? 1 : place ? 0 : 1;
+    const mine = part ? SHELF.slice(NEW) : SHELF.slice(0, NEW), kinds = [...new Set(mine.map(b => BOOKS[b][3]))];
+    el.innerHTML = `<h1>${t.bibleTitle}</h1>${place ? `<button class="go" data-act="continue">${t.cont(`${bookName(place.b)} ${num(chNo(place.b, place.c), uiLang)}`)}</button>` : ''}
       <div class="chips">${t.parts.map((n, i) => `<button data-part="${i}" aria-pressed="${i === part}">${n}</button>`).join('')}</div>
       ${kinds.map(k => `<h2>${t.sections[k]}</h2><div class="books">${mine.filter(b => BOOKS[b][3] === k).map(b => { const n = done[b]?.length ?? 0, of = BOOKS[b][2];
         return `<button data-shelf="${b}" style="--done:${n / of * 100}%"><b>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</b><span>${t.readOf(n, of)}</span></button>`; }).join('')}</div>`).join('')}`;
@@ -471,8 +474,8 @@ async function renderPage() {
     el.innerHTML = `<h1>${t.setupTitle}</h1><p>${t.setupIntro}</p>${local ? `<p class="warn">${t.local}</p>` : ''}
       <ol class="steps">${t.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
       <button class="go" style="margin-top:4px" data-act="copylink">${t.copy}</button><p class="small">${t.setupNote}</p>
-      <button class="go quiet" data-act="getall">${store.get('offline', false) ? t.gotAll : t.getAll}</button>
-      <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
+      <button class="go quiet" data-act="getall">${store.get('offline', 0) === SHELF.length ? t.gotAll : t.getAll}</button>
+      <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits4}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
   }
 }
 function show(next) {
@@ -546,7 +549,7 @@ async function getAll(b) {
     const box = await caches.open('spirit-me-bible'); // the same store sw.js reads when there is no internet
     navigator.storage?.persist?.().catch(() => {});
     for (const k of SHELF) { b.textContent = t.getting(++n); const r = await fetch(`data/bible/${k}.json?v=${VERSION}`); if (!r.ok) throw 0; await box.put(new URL(r.url).pathname, r); }
-    store.set('offline', true); b.textContent = t.gotAll;
+    store.set('offline', SHELF.length); b.textContent = t.gotAll;
   } catch { b.textContent = t.getFail; }
   b.disabled = false;
 }
