@@ -1,4 +1,5 @@
 'use strict';
+const VERSION = 5; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -29,7 +30,7 @@ const T = {
       'Choose Run Immediately, then tap Next.', 'Create a new blank automation, add the Open URLs action, and paste the link.', 'Tap Done. Open Instagram to test it.'],
     copy: 'Copy link', linkCopied: 'Link copied', local: 'This copy is only running on a computer. These steps work once the app is online.',
     setupNote: 'It runs each time you open those apps. To get back in, turn the automation off in Shortcuts. Button names can differ a little between iOS versions.',
-    about: 'About the texts',
+    about: 'About the texts', version: 'Version',
     credits: 'English: World English Bible. Arabic: Van Dyck. Coptic New Testament: Bohairic, Horner edition, prepared by J. Warren Wells. All three come from eBible.org and are listed there as public domain.',
     credits2: 'Coptic Psalms: Bohairic text from <a href="https://copticscriptorium.org">Coptic Scriptorium</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We matched verse numbers, shortened some passages to the verse shown, and restored the letter ⲯ in two words.',
     credits3: 'Explanations and examples were written for this app. They are not official Church teaching. For real questions, ask your priest.'
@@ -48,7 +49,7 @@ const T = {
       'اختار Run Immediately ودوس Next.', 'اعمل New Blank Automation، ضيف Open URLs، والزق اللينك.', 'دوس Done. وافتح إنستجرام عشان تجرّب.'],
     copy: 'انسخ اللينك', linkCopied: 'اللينك اتنسخ', local: 'النسخة دي شغالة على الكمبيوتر بس. الخطوات هتشتغل لما الأبلكيشن يبقى أونلاين.',
     setupNote: 'هيشتغل كل مرة تفتح الأبلكيشنز دي. عشان ترجع تدخل، اقفل الـ automation من Shortcuts. أسماء الزراير ممكن تختلف شوية حسب إصدار iOS.',
-    about: 'عن النصوص',
+    about: 'عن النصوص', version: 'الإصدار',
     credits: 'الإنجليزي: World English Bible. العربي: ترجمة فان دايك. العهد الجديد القبطي: بحيري، طبعة هورنر، إعداد J. Warren Wells. التلاتة من eBible.org ومكتوب هناك إنهم ملكية عامة.',
     credits2: 'المزامير القبطي: نص بحيري من <a href="https://copticscriptorium.org">Coptic Scriptorium</a> برخصة <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ظبطنا أرقام الآيات، وقصّرنا بعض المقاطع على قد الآية، ورجّعنا حرف ⲯ في كلمتين.',
     credits3: 'الشرح والأمثلة مكتوبين مخصوص للأبلكيشن ده، ومش تعليم رسمي من الكنيسة. لو عندك سؤال بجد، اسأل أبونا.'
@@ -283,7 +284,7 @@ function renderPage() {
     el.innerHTML = `<h1>${t.setupTitle}</h1><p>${t.setupIntro}</p>${local ? `<p class="warn">${t.local}</p>` : ''}
       <ol class="steps">${t.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
       <button class="go" style="margin-top:4px" data-act="copylink">${t.copy}</button><p class="small">${t.setupNote}</p>
-      <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits3}</p></details>`;
+      <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
   }
 }
 function show(next) {
@@ -336,5 +337,18 @@ document.addEventListener('click', e => {
   else if (act === 'copylink') copy(location.origin + location.pathname, T[uiLang].linkCopied);
 });
 
-renderFeed(); show('feed');
+/* Browsers can hold an old copy for minutes. When the app opens or comes back, look for a newer one and load it once. */
+async function update() {
+  if (document.hidden) return;
+  try {
+    const { version } = await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json();
+    if (version <= VERSION || sessionStorage.getItem('sm.tried') === String(version)) return;
+    sessionStorage.setItem('sm.tried', version);
+    await fetch(location.href, { cache: 'reload' });
+    location.reload();
+  } catch { /* offline: keep using this copy */ }
+}
+document.addEventListener('visibilitychange', update);
+
+renderFeed(); show('feed'); update();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
