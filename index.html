@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spirit Me</title>
+<meta name="description" content="Swipe through Bible verses in English, Arabic and Coptic, explained simply.">
+<meta name="theme-color" content="#081238">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spirit Me">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="glass" aria-hidden="true"></canvas>
+<header class="langs" role="group" id="langs"></header>
+<main>
+  <section id="feed" class="feed" tabindex="0"></section>
+  <section id="window" class="page" hidden></section>
+  <section id="saved" class="page" hidden></section>
+  <section id="setup" class="page" hidden></section>
+</main>
+<nav class="dock" id="tabs"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="data/verses.js"></script>
+<script src="glass.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
