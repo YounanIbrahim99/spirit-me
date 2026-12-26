@@ -149,13 +149,14 @@ function track() {
 function paint(now) {
   frame = 0;
   if (tab !== 'feed' || document.hidden || !tops.length) return;
-  if (now - lastFrame > 30 || pos % 1) {
+  const due = now - lastFrame > 30 || pos % 1;
+  if (due) {
     lastFrame = now; if (!litAt) litAt = now;
     const w = glass.canvas.width, h = glass.canvas.height, i = Math.min(Math.floor(pos), order.length - 1);
     const r = Math.min(w * .6, h * .34), lit = still.matches ? 1 : 1 - (1 - Math.min(1, (now - litAt) / 1500)) ** 3;
     glass.draw({ a: order[i], b: order[Math.min(i + 1, order.length - 1)], f: pos - i, c: [w / 2, h * .25, r], time: still.matches ? 4 : now / 1000 % 1000, lit });
   }
-  if (!still.matches) wake();
+  if (!due || !still.matches) wake(); // a skipped frame must still be drawn, even with motion off
 }
 function wake() { if (!frame) frame = requestAnimationFrame(paint); }
 glass.onrestore = wake;
@@ -341,4 +342,4 @@ document.addEventListener('click', e => {
 
 renderFeed(); show('feed');
 document.fonts?.ready.then(() => { measure(); if (tab === 'feed' && current) goTo(current); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });
