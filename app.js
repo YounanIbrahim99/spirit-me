@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 10; // keep in step with version.json, index.html and sw.js
+const VERSION = 11; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -83,13 +83,17 @@ const chNo = (b, c) => BOOKS[b][4]?.[c - 1] ?? c; // the printed chapter: Rest o
 const refOf = (b, c, n, to = n, l = uiLang) => `${bookName(b, l)} ${num(chNo(b, c), l)}${colon(l)}${num(n, l)}${to > n ? (l === 'ar' ? '\u200f-\u200f' : '–') + num(to, l) : ''}`;
 const ref = (v, l = uiLang) => refOf(v.book, v.c, v.n, v.to, l);
 
-/* A fresh order each day, the same all day */
-function daily() {
-  let seed = [...today()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+/* A new order at every launch, different on every phone. No verse opens the app twice until all of them have. */
+function shuffled() {
   const a = [...VERSES];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  const again = sessionStorage.getItem('sm.first'); sessionStorage.removeItem('sm.first'); // the app just updated itself: keep their verse
+  if (byId[again]) return [byId[again], ...a.filter(v => v.id !== again)];
+  let opened = store.get('opened', []);
+  if (a.every(v => opened.includes(v.id))) opened = opened.slice(-20);
+  const first = a.find(v => !opened.includes(v.id));
+  store.set('opened', [...opened, first.id]);
+  return [first, ...a.filter(v => v !== first)];
 }
 
 /* ---------- The Bible, one file per book ---------- */
@@ -129,13 +133,14 @@ for (const st of STORIES) st.items = st.pages.map((p, i) => known[`s.${st.id}.${
   ...(i === st.pages.length - 1 ? { do: st.do } : {}) });
 const keepId = v => v.kind === 'story' ? `s.${v.story.id}.1` : v.id;
 
-/* The Read feed: verses in today's order with a whole story every dozen, then on into the Bible */
+/* The Read feed: freshly shuffled verses with a whole story every dozen, then on into the Bible */
 function mixed() {
-  const verses = daily(), turn = hash(today()) % STORIES.length, out = [];
+  const verses = shuffled(), turn = Math.floor(Math.random() * STORIES.length), out = [];
   verses.forEach((v, i) => { out.push(v); if (i % 12 === 5) { const st = STORIES[(turn + (i - 5) / 12) % STORIES.length]; if (!out.includes(st.items[0])) out.push(...st.items); } });
   return out;
 }
-let list = mixed(), nextAt = place ? { b: place.b, c: place.c } : { b: 'GEN', c: 1 }, prevAt = null;
+const onward = () => place ? { b: place.b, c: place.c } : { b: 'GEN', c: 1 };
+let list = mixed(), nextAt = onward(), prevAt = null;
 const shelved = {};  // the feeds they left, so each tab returns to the same card
 function openFeed(m, l, at, next, prev = null) {
   if (mode !== m) shelved[mode] = { list, current, nextAt, prevAt };
@@ -319,7 +324,15 @@ function remember(v) {
 $('#feed').addEventListener('scroll', () => settle(), { passive: true });
 $('#feed').addEventListener('touchstart', () => { touching = true; }, { passive: true });
 for (const ev of ['touchend', 'touchcancel']) $('#feed').addEventListener(ev, () => { touching = false; settle(); }, { passive: true });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { armPane(); settle(); } });
+/* Phones often wake the app instead of starting it, so coming back later is a launch too.
+   A chapter, a story or a list they had open stays for an hour. */
+let leftAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { leftAt = Date.now(); return; }
+  const away = leftAt ? (Date.now() - leftAt) / 60000 : 0; leftAt = 0; touching = false;
+  if (away >= (tab === 'feed' && mode === 'you' ? 5 : 60)) { const l = mixed(); openFeed('you', l, l[0].id, onward()); }
+  else { armPane(); settle(); }
+});
 let lastSize = '';
 addEventListener('resize', () => {
   const size = innerWidth + 'x' + innerHeight; if (size === lastSize) return; lastSize = size;
@@ -562,6 +575,7 @@ async function update() {
     if (version <= VERSION || sessionStorage.getItem('sm.tried') === String(version)) return;
     sessionStorage.setItem('sm.tried', version);
     await fetch(location.href, { cache: 'reload' });
+    if (tab === 'feed' && mode === 'you' && byId[current]) sessionStorage.setItem('sm.first', current);
     location.reload();
   } catch { /* offline: keep using this copy */ }
 }

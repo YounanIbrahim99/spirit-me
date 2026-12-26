@@ -1,5 +1,5 @@
 // Keeps the app working offline. Tries the network first so updates arrive; falls back to the saved copy.
-const CACHE = 'spirit-me-v10';
+const CACHE = 'spirit-me-v11';
 const BIBLE = 'spirit-me-bible'; // books already opened: kept between versions, refreshed when online
 const FILES = ['./', 'index.html', 'styles.css', 'glass.js', 'app.js', 'data/verses.js', 'data/books.js', 'data/stories.js', 'manifest.webmanifest', 'fonts/Alexandria.ttf', 'fonts/Amiri-Regular.ttf', 'fonts/NotoSansCoptic-Regular.ttf', 'icons/icon-180.png', 'icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
