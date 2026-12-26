@@ -138,6 +138,34 @@ sup { font: 600 .5em/0 Alexandria, sans-serif; vertical-align: .62em; margin-inl
 .chaps:not(:has(span)) { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
 .chaps:not(:has(span)) button { justify-content: center; }
 
+/* Search */
+.find { position: relative; margin-top: 16px !important; }
+.find input { width: 100%; height: 52px; padding: 0 50px; border: 0; border-radius: 26px; background: rgb(255 255 255 / .12); color: #fff; font: 400 16px Alexandria, system-ui, sans-serif; appearance: none; }
+.find input::placeholder { color: rgb(255 255 255 / .72); }
+.find input::-webkit-search-cancel-button, .find input::-webkit-search-decoration { display: none; }
+.find > svg { position: absolute; inset-inline-start: 17px; top: 15px; width: 22px; height: 22px; color: var(--gold); pointer-events: none; }
+.find button { position: absolute; inset-inline-end: 4px; top: 4px; width: 44px; height: 44px; display: grid; place-items: center; }
+.find button[hidden] { display: none; }
+.find button svg { width: 19px; height: 19px; }
+.ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 8px; font-size: 14px; color: rgb(255 255 255 / .78); }
+.ideas button { min-height: 40px; color: var(--gold); font-weight: 500; }
+#hits .chips { margin-bottom: 4px !important; }
+.hit { display: block; width: 100%; padding: 16px 0; text-align: start; border-bottom: 1px solid rgb(255 255 255 / .14); }
+.hit b { display: block; font-size: 15px; font-weight: 600; color: var(--gold); }
+.hit span { display: block; margin-top: 5px; font-size: 15.5px; line-height: 1.55; font-weight: 350; overflow-wrap: anywhere; }
+.hit[dir=rtl] > span:not(.why) { font-family: Amiri, serif; font-size: 20px; line-height: 1.7; }
+.hit strong { font-weight: 600; }
+.hit small { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: rgb(255 255 255 / .74); }
+.hit mark { background: none; color: var(--gold); font-weight: 600; }
+.hit[dir=rtl] mark { font-weight: inherit; }
+.hit.big { margin-top: 18px; padding: 18px; border: 0; border-radius: 22px; background: rgb(255 255 255 / .09); }
+.hit.big > span:not(.why) { font-size: 18px; }
+.hit.big[dir=rtl] > span:not(.why) { font-size: 23px; }
+.hit.big u { display: flex; align-items: center; gap: 4px; margin-top: 16px; text-decoration: none; font-size: 14.5px; font-weight: 600; color: var(--gold); }
+.hit.big u svg { width: 17px; height: 17px; stroke-width: 2.4; }
+.hit.big[dir=rtl] u svg { transform: scaleX(-1); }
+.hit.big em { display: block; margin-top: 16px; font-style: normal; font-size: 13.5px; font-weight: 600; color: var(--gold); }
+
 /* My window */
 .rose { display: block; width: min(100%, 48dvh, 390px); margin: 14px auto 4px !important; overflow: visible; }
 .off { fill: rgb(255 255 255 / .07); stroke: rgb(255 255 255 / .24); stroke-width: .7; }

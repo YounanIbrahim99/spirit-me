@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 11; // keep in step with version.json, index.html and sw.js
+const VERSION = 12; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -18,8 +18,10 @@ const T = {
     readOf: (n, of) => n ? `${n} of ${of} read` : `${of} ${of === 1 ? 'chapter' : 'chapters'}`, chapter: 'In this chapter', noCop: 'This part isn’t available in Coptic yet.',
     storiesTitle: 'Stories', storiesIntro: 'Short retellings you can swipe through. Each one links to the real passage.', from: r => `Retold from ${r}`,
     groups: { jesus: 'Jesus', parables: 'Stories Jesus told', church: 'The first Christians', old: 'Long before Jesus' },
-    offline: 'No internet, and this part isn’t saved on your phone yet.', opening: 'Opening', getAll: 'Save the whole Bible for offline', getting: n => `Saving ${n} of ${SHELF.length}`, gotAll: 'The whole Bible is saved on this phone', getFail: 'It stopped. Check your internet and tap again.',
+    offline: 'No internet, and this part isn’t saved on your phone yet.', opening: 'Opening', getAll: 'Save the whole Bible for offline', getting: n => `Saving ${n} of ${FILES.length}`, gotAll: 'The whole Bible is saved on this phone', getFail: 'It stopped. Check your internet and tap again.',
     windows: n => `You finished ${n} ${n === 1 ? 'window' : 'windows'} today.`, setup: 'Set up', all: 'All 3', lang: 'Verse language',
+    findIn: 'Search a verse, words or a topic', findTry: 'Try', ideas: ['John 3:16', 'fear', 'forgiveness', 'be still', 'I am sad'], clear: 'Clear search', finding: 'Getting the Bible ready to search', found: { verses: 'Verses', notes: 'Meanings', stories: 'Stories' }, more: 'Show more', openCh: 'Open the chapter',
+    noFind: 'Nothing found. Try fewer words, another spelling, or a reference like John 3:16.', near: 'No verse has all of these words. These are the closest.', noNet: 'Search needs the internet the first time. After that it works offline.',
     why: 'What it means', act: 'Try it today', save: 'Save', isSaved: 'Saved', share: 'Share', copied: 'Verse copied', agpeya: n => `Agpeya and Coptic number: ${n}`,
     winTitle: n => n === 0 ? 'Light your window' : n === 1 ? '1 pane lit today' : `${n} panes lit today`,
     winText: 'Everything you read lights a pane, in the colour of its theme. A new window starts every day.',
@@ -45,8 +47,10 @@ const T = {
     readOf: (n, of) => n ? `قريت ${num(n, 'ar')} من ${num(of, 'ar')}` : `عدد الأصحاحات: ${num(of, 'ar')}`, chapter: 'في الأصحاح ده', noCop: 'الجزء ده لسه مش متاح بالقبطي.',
     storiesTitle: 'حكايات', storiesIntro: 'حكايات قصيرة بالمصري تقلّب فيها، وكل حكاية معاها لينك للنص الأصلي.', from: r => `محكية من ${r}`,
     groups: { jesus: 'يسوع', parables: 'حكايات حكاها يسوع', church: 'المسيحيين الأوائل', old: 'قبل يسوع بزمان' },
-    offline: 'مفيش نت، والجزء ده لسه مش محفوظ على موبايلك.', opening: 'بنفتح', getAll: 'احفظ الكتاب كله من غير نت', getting: n => `بنحفظ ${num(n, 'ar')} من ${num(SHELF.length, 'ar')}`, gotAll: 'الكتاب المقدس كله محفوظ على الموبايل', getFail: 'وقف في النص. اتأكد من النت ودوس تاني.',
+    offline: 'مفيش نت، والجزء ده لسه مش محفوظ على موبايلك.', opening: 'بنفتح', getAll: 'احفظ الكتاب كله من غير نت', getting: n => `بنحفظ ${num(n, 'ar')} من ${num(FILES.length, 'ar')}`, gotAll: 'الكتاب المقدس كله محفوظ على الموبايل', getFail: 'وقف في النص. اتأكد من النت ودوس تاني.',
     windows: n => `خلّصت شبابيك النهارده: ${num(n, 'ar')}`, setup: 'الإعداد', all: 'التلاتة', lang: 'لغة الآية',
+    findIn: 'دوّر على آية أو كلمة أو موضوع', findTry: 'جرّب', ideas: ['يوحنا ٣: ١٦', 'الخوف', 'الغفران', 'الرب راعي', 'زعلان'], clear: 'امسح البحث', finding: 'بنجهّز الكتاب للبحث', found: { verses: 'آيات', notes: 'معاني', stories: 'حكايات' }, more: 'وريني كمان', openCh: 'افتح الأصحاح',
+    noFind: 'ملقيناش حاجة. جرّب كلمات أقل، أو كتابة تانية، أو شاهد زي يوحنا ٣: ١٦.', near: 'مفيش آية فيها كل الكلمات دي. دي أقرب آيات.', noNet: 'البحث محتاج نت أول مرة بس. بعد كده بيشتغل من غير نت.',
     why: 'يعني إيه؟', act: 'جرّبها النهارده', save: 'احفظ', isSaved: 'محفوظة', share: 'شارك', copied: 'الآية اتنسخت', agpeya: n => `رقمه في الأجبية والقبطي: ${n}`,
     winTitle: n => n === 0 ? 'نوّر شباكك' : `نوّرت النهارده: ${num(n, 'ar')}`,
     winText: 'كل حاجة بتقراها بتنوّر حتة إزاز بلون موضوعها. وكل يوم بيبدأ شباك جديد.',
@@ -76,6 +80,7 @@ let rows = store.get('rows', []);              // { id, day, th: theme }
 let place = store.get('place', null);          // where they are in the Bible: { b, c, n }
 let done = store.get('done', {});              // chapters read to the end: { GEN: [1, 2] }
 let tab = 'feed', mode = 'you', current = null, fresh = 0, filter = 'all', part = null, shelf = null;
+let query = '', kindOf = null, showing = 20, findTop = 0; // the search on the Bible page
 
 function num(n, l) { return l === 'ar' ? String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(n); }
 const colon = l => l === 'ar' ? '\u200f:\u200f' : ':'; // marks keep the chapter on the right in Arabic
@@ -97,7 +102,7 @@ function shuffled() {
 }
 
 /* ---------- The Bible, one file per book ---------- */
-const files = {}, known = {}, THEMES = Object.keys(GLASS), SHELF = Object.keys(BOOKS), NEW = SHELF.indexOf('MAT');
+const files = {}, known = {}, THEMES = Object.keys(GLASS), SHELF = Object.keys(BOOKS), NEW = SHELF.indexOf('MAT'), FILES = [...SHELF, 'find-en', 'find-ar'];
 const byRef = Object.fromEntries(VERSES.map(v => [`${v.book}.${v.c}.${v.n}`, v]));
 const item = id => byId[id] ?? known[id];
 const file = b => files[b] ??= fetch(`data/bible/${b}.json?v=${VERSION}`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).catch(e => { delete files[b]; throw e; });
@@ -168,6 +173,8 @@ const I = {
   bible: icon('<path d="M6 3.500h12.500v17H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM4 18.500a2 2 0 0 1 2-2h12.500M11.500 6.500v6.500M9 9h5"/>'),
   stories: icon('<path d="M12 3.500l1.900 5.100 5.100 1.900-5.100 1.900L12 17.500l-1.900-5.100L5 10.500l5.100-1.900zM18.500 16v4.500M16.250 18.250h4.500"/>'),
   go: icon('<path d="M9 5.500 15.500 12 9 18.500"/>'),
+  find: icon('<circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.500 15.500 20.500 20.500"/>'),
+  x: icon('<path d="M6.500 6.500 17.500 17.500M17.500 6.500 6.500 17.500"/>'),
   back: icon('<path d="M15 5.500 8.500 12 15 18.500"/>'),
   setup: icon('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/>')
 };
@@ -475,10 +482,11 @@ async function renderPage() {
   } else if (tab === 'bible') {
     part ??= place && SHELF.indexOf(place.b) >= NEW ? 1 : place ? 0 : 1;
     const mine = part ? SHELF.slice(NEW) : SHELF.slice(0, NEW), kinds = [...new Set(mine.map(b => BOOKS[b][3]))];
-    el.innerHTML = `<h1>${t.bibleTitle}</h1>${place ? `<button class="go" data-act="continue">${t.cont(`${bookName(place.b)} ${num(chNo(place.b, place.c), uiLang)}`)}</button>` : ''}
+    el.innerHTML = `<h1>${t.bibleTitle}</h1><form class="find" role="search">${I.find}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" dir="auto" placeholder="${t.findIn}" aria-label="${t.findIn}"><button type="button" data-act="nofind" aria-label="${t.clear}" hidden>${I.x}</button></form><div id="hits" aria-live="polite"></div><div id="shelves">${place ? `<button class="go" data-act="continue">${t.cont(`${bookName(place.b)} ${num(chNo(place.b, place.c), uiLang)}`)}</button>` : ''}
       <div class="chips">${t.parts.map((n, i) => `<button data-part="${i}" aria-pressed="${i === part}">${n}</button>`).join('')}</div>
       ${kinds.map(k => `<h2>${t.sections[k]}</h2><div class="books">${mine.filter(b => BOOKS[b][3] === k).map(b => { const n = done[b]?.length ?? 0, of = BOOKS[b][2];
-        return `<button data-shelf="${b}" style="--done:${n / of * 100}%"><b>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</b><span>${t.readOf(n, of)}</span></button>`; }).join('')}</div>`).join('')}`;
+        return `<button data-shelf="${b}" style="--done:${n / of * 100}%"><b>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</b><span>${t.readOf(n, of)}</span></button>`; }).join('')}</div>`).join('')}</div>`;
+    el.querySelector('input').value = query; await find();
   }
   if (tab === 'stories') el.innerHTML = `<h1>${t.storiesTitle}</h1><p>${t.storiesIntro}</p>${Object.keys(t.groups).map(g => `<h2>${t.groups[g]}</h2><div class="grid">${STORIES.filter(x => x.group === g).map(x =>
     `<div class="tile story" data-theme="${x.theme}"><button class="open" data-open="${x.items[0].id}">${emblem(x.emblem, x.theme)}<span class="txt"><b>${x.title[uiLang]}</b></span></button></div>`).join('')}</div>`).join('')}`;
@@ -487,15 +495,55 @@ async function renderPage() {
     el.innerHTML = `<h1>${t.setupTitle}</h1><p>${t.setupIntro}</p>${local ? `<p class="warn">${t.local}</p>` : ''}
       <ol class="steps">${t.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
       <button class="go" style="margin-top:4px" data-act="copylink">${t.copy}</button><p class="small">${t.setupNote}</p>
-      <button class="go quiet" data-act="getall">${store.get('offline', 0) === SHELF.length ? t.gotAll : t.getAll}</button>
+      <button class="go quiet" data-act="getall">${store.get('offline', 0) === FILES.length ? t.gotAll : t.getAll}</button>
       <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits4}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
   }
 }
+/* ---------- Search ---------- */
+let findTimer, findRun = 0;
+const hit = (b, c, v, l, html, small, more = '', own = '') => `<button class="hit" data-open="${b}.${c}.${v}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"><b>${refOf(b, c, v, v, l)}</b><span${own}>${html}</span>${small ? `<small>${FIND.esc(small)}</small>` : ''}${more}</button>`;
+async function find() {
+  const el = $('#hits'), shelves = $('#shelves'), q = query.trim(), my = ++findRun, t = T[uiLang]; if (!el) return;
+  shelves.hidden = !!q; $('.find button').hidden = !query;
+  if (!q) { el.innerHTML = `<div class="ideas"><span>${t.findTry}</span>${t.ideas.map(x => `<button data-idea="${x}">${x}</button>`).join('')}</div>`; return; }
+  const l = FIND.langOf(q), ref = FIND.reference(q); let pack;
+  const slow = setTimeout(() => { if (my === findRun) el.innerHTML = `<p>${t.finding}…</p>`; }, 250);
+  try { pack = await FIND.load(l); } catch { if (my === findRun) el.innerHTML = `<p>${t.noNet}</p>`; return; } finally { clearTimeout(slow); }
+  if (my !== findRun || !$('#hits')) return;
+  let out = '';
+  if (ref?.c) {
+    const { b, c } = ref, bare = ref.v && pack.data.v[b][c - 1][ref.v - 1], text = bare && (await file(b).then(d => d.t[l][c - 1][ref.v - 1], () => bare)), v = text ? ref.v : 0, m = FIND.meaning(pack, b, c, v || 200), first = pack.data.n[b][c - 1][0];
+    const why = v ? m : { title: first[1], why: first[2] };
+    if (my !== findRun || !$('#hits')) return;
+    out += v ? hit(b, c, v, l, FIND.esc(text), '', `<em>${T[l].why}</em><span class="why">${FIND.esc(why.why)}</span><u>${T[l].openCh}${I.go}</u>`).replace('"hit"', '"hit big"')
+      : `<button class="hit big" data-open="${b}.${c}" dir="${l === 'ar' ? 'rtl' : 'ltr'}"><b>${bookName(b, l)} ${num(chNo(b, c), l)}</b><span>${FIND.esc(why.title)}</span><em>${T[l].chapter}</em><span class="why">${FIND.esc(why.why)}</span><u>${T[l].openCh}${I.go}</u></button>`;
+  } else {
+    if (ref) out += `<button class="hit book" data-shelf="${ref.b}"><b>${BOOKS[ref.b][l === 'ar' ? 1 : 0]}</b><small>${T[uiLang].readOf(0, BOOKS[ref.b][2])}</small></button>`;
+    const r = FIND.run(pack, q), kinds = ['verses', 'notes', 'stories'].filter(k => r[k].length), k = kinds.includes(kindOf) ? kindOf : kinds[0];
+    if (!k) out += `<p>${t.noFind}</p>`;
+    else {
+      out += `<div class="chips">${kinds.map(x => `<button data-found="${x}" aria-pressed="${x === k}">${t.found[x]} ${num(r[x].length, uiLang)}</button>`).join('')}</div>`;
+      if (k === 'verses' && r.near) out += `<p>${t.near}</p>`;
+      out += r[k].slice(0, showing).map(x => k === 'verses' ? hit(x.b, x.c, x.v, l, FIND.lit(x.text, r.ms), FIND.meaning(pack, x.b, x.c, x.v).title)
+        : k === 'notes' ? hit(x.b, x.c, x.v, l, (x.title ? `<strong>${FIND.lit(x.title, r.ms)}</strong> ` : '') + FIND.lit(x.why, r.ms), x.act, '', ' class="why"')
+        : `<button class="hit" data-open="${x.items[0].id}"><b>${x.title[uiLang]}</b><small>${t.from(refOf(...x.at))}</small></button>`).join('');
+      if (r[k].length > showing) out += `<button class="go quiet" data-act="more">${t.more}</button>`;
+    }
+  }
+  el.innerHTML = out;
+}
+function ask(q, now) {
+  query = q; kindOf = null; showing = 20; clearTimeout(findTimer);
+  findTimer = setTimeout(() => { if (tab === 'bible' && !shelf) find(); }, now ? 0 : 180);
+}
+document.addEventListener('input', e => { if (e.target.matches('.find input')) ask(e.target.value); });
+document.addEventListener('submit', e => { if (e.target.matches('.find')) { e.preventDefault(); ask(e.target.elements[0].value, true); e.target.elements[0].blur(); } });
+
 function show(next) {
   tab = next; paintFloor();
   for (const id of ['feed', 'bible', 'stories', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
   renderChrome();
-  if (tab === 'feed') { goTo(current ?? list[0].id); armPane(); } else { renderPage(); $('#' + tab).scrollTop = 0; }
+  if (tab === 'feed') { goTo(current ?? list[0].id); armPane(); } else { const el = $('#' + tab), back = tab === 'bible' && !shelf && query ? findTop : 0; findTop = 0; renderPage().then(() => { if (back && !el.hidden) el.scrollTop = back; }); el.scrollTop = 0; }
 }
 
 /* ---------- Actions ---------- */
@@ -524,15 +572,17 @@ function doubleTap(e) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return doubleTap(e);
-  const { lang, tab: next, act, open, pane, filter: kind, part: half, shelf: book } = b.dataset, card = () => item(b.closest('.card').dataset.id);
+  const { lang, tab: next, act, open, pane, filter: kind, part: half, shelf: book, idea, found } = b.dataset, card = () => item(b.closest('.card').dataset.id);
   if (lang) {
     verseLang = lang; store.set('verse', lang);
     if (lang === 'en' || lang === 'ar') { uiLang = lang; store.set('ui', lang); }
     renderFeed(); renderChrome(); if (tab !== 'feed') renderPage();
   } else if (next === 'feed') {
     if (mode !== 'you') { const y = shelved.you; openFeed('you', y.list, y.current, y.nextAt); } else show('feed');
-  } else if (next) { if (next === 'bible') shelf = null; show(next); }
-  else if (open) openItem(open);
+  } else if (next) { if (next === 'bible') { if (tab === 'bible' && !shelf) query = ''; shelf = null; } show(next); }
+  else if (idea) { $('.find input').value = idea; ask(idea, true); }
+  else if (found) { kindOf = found; showing = 20; find(); }
+  else if (open) { if (tab === 'bible' && !shelf && query) findTop = $('#bible').scrollTop; openItem(open); }
   else if (half) { part = +half; renderPage(); }
   else if (book) { shelf = book; show('bible'); }
   else if (kind) { filter = kind; renderPage(); }
@@ -545,6 +595,8 @@ document.addEventListener('click', e => {
   else if (act === 'where') { const v = card(); if (v.kind === 'passage') { shelf = v.book; show('bible'); } else openBible(v.book, v.c, v.n); }
   else if (act === 'continue') openBible(place.b, place.c, place.n);
   else if (act === 'books') { shelf = null; show('bible'); }
+  else if (act === 'more') { showing += 40; find(); }
+  else if (act === 'nofind') { ask('', true); const i = $('.find input'); i.value = ''; i.focus(); }
   else if (act === 'getall') getAll(b);
   else if (act === 'copylink') copy(location.origin + location.pathname, T[uiLang].linkCopied);
 });
@@ -561,8 +613,8 @@ async function getAll(b) {
   try {
     const box = await caches.open('spirit-me-bible'); // the same store sw.js reads when there is no internet
     navigator.storage?.persist?.().catch(() => {});
-    for (const k of SHELF) { b.textContent = t.getting(++n); const r = await fetch(`data/bible/${k}.json?v=${VERSION}`); if (!r.ok) throw 0; await box.put(new URL(r.url).pathname, r); }
-    store.set('offline', SHELF.length); b.textContent = t.gotAll;
+    for (const k of FILES) { b.textContent = t.getting(++n); const r = await fetch(`data/bible/${k}.json?v=${VERSION}`); if (!r.ok) throw 0; await box.put(new URL(r.url).pathname, r); }
+    store.set('offline', FILES.length); b.textContent = t.gotAll;
   } catch { b.textContent = t.getFail; }
   b.disabled = false;
 }
