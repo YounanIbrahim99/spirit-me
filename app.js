@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = 12; // keep in step with version.json, index.html and sw.js
+const VERSION = 13; // keep in step with version.json, index.html and sw.js
 const $ = s => document.querySelector(s);
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('sm.' + k)); return v ?? d; } catch { return d; } },
@@ -12,7 +12,7 @@ const bookName = (b, l = uiLang) => (ONE[b] ?? BOOKS[b])[l === 'ar' ? 1 : 0];
 
 const T = {
   en: {
-    read: 'Read', bible: 'Bible', stories: 'Stories', window: 'Window', saved: 'Saved',
+    menu: 'Menu', close: 'Close menu', read: 'Read', bible: 'Bible', stories: 'Stories', window: 'Window', saved: 'Saved',
     bibleTitle: 'The Bible', cont: r => `Continue ${r}`, parts: ['Old Testament', 'New Testament'], books: 'All books', keep: 'Keep reading this chapter',
     sections: { law: 'The Law', history: 'History', wisdom: 'Songs and wisdom', prophets: 'The prophets', second: 'Deuterocanonical books', gospels: 'Gospels and Acts', letters: 'Letters and Revelation' },
     readOf: (n, of) => n ? `${n} of ${of} read` : `${of} ${of === 1 ? 'chapter' : 'chapters'}`, chapter: 'In this chapter', noCop: 'This part isn’t available in Coptic yet.',
@@ -38,10 +38,11 @@ const T = {
     credits: 'English: World English Bible. Arabic: Van Dyck. Coptic New Testament: Bohairic, Horner edition, prepared by J. Warren Wells. All three come from eBible.org and are listed there as public domain.',
     credits2: 'Coptic isn’t available for the rest of the Old Testament yet. Coptic Psalms: Bohairic text from <a href="https://copticscriptorium.org">Coptic Scriptorium</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We matched verse numbers, shortened some passages to the verse shown, and restored the letter ⲯ in two words.',
     credits3: 'Explanations, chapter titles and stories were written for this app. They are not official Church teaching. For real questions, ask your priest.',
+    credits5: 'Daily readings: the order of the Coptic lectionary comes from the <a href="https://github.com/pierresaid/katameros-api">Katameros</a> project, MIT licence. The Synaxarium stories were retold for this app in simple words. They are not the official text, so each day links to the full one.',
     credits4: 'Deuterocanonical books. Arabic: an old public translation from <a href="https://ar.wikisource.org">Arabic Wikisource</a>. Its translator isn’t named there. We filled Baruch 5:6–9 from the copy of St. Bishoy Coptic Orthodox Church, matched verse numbers and restored some hamzas. English: Douay-Rheims (older English) for Tobit, Judith, Sirach and the rest of Esther and Daniel, World English Bible for the others.'
   },
   ar: {
-    read: 'اقرا', bible: 'الكتاب', stories: 'حكايات', window: 'شباكي', saved: 'المحفوظ',
+    menu: 'القايمة', close: 'اقفل القايمة', read: 'اقرا', bible: 'الكتاب', stories: 'حكايات', window: 'شباكي', saved: 'المحفوظ',
     bibleTitle: 'الكتاب المقدس', cont: r => `كمّل ${r}`, parts: ['العهد القديم', 'العهد الجديد'], books: 'كل الأسفار', keep: 'كمّل قراية الأصحاح',
     sections: { law: 'الشريعة', history: 'التاريخ', wisdom: 'الأناشيد والحكمة', prophets: 'الأنبياء', second: 'الأسفار القانونية الثانية', gospels: 'الأناجيل وأعمال الرسل', letters: 'الرسايل والرؤيا' },
     readOf: (n, of) => n ? `قريت ${num(n, 'ar')} من ${num(of, 'ar')}` : `عدد الأصحاحات: ${num(of, 'ar')}`, chapter: 'في الأصحاح ده', noCop: 'الجزء ده لسه مش متاح بالقبطي.',
@@ -67,6 +68,7 @@ const T = {
     credits: 'الإنجليزي: World English Bible. العربي: ترجمة فان دايك. العهد الجديد القبطي: بحيري، طبعة هورنر، إعداد J. Warren Wells. التلاتة من eBible.org ومكتوب هناك إنهم ملكية عامة.',
     credits2: 'باقي العهد القديم لسه مش متاح بالقبطي. المزامير القبطي: نص بحيري من <a href="https://copticscriptorium.org">Coptic Scriptorium</a> برخصة <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. ظبطنا أرقام الآيات، وقصّرنا بعض المقاطع على قد الآية، ورجّعنا حرف ⲯ في كلمتين.',
     credits3: 'الشرح والعناوين والحكايات مكتوبين مخصوص للأبلكيشن ده، ومش تعليم رسمي من الكنيسة. لو عندك سؤال بجد، اسأل أبونا.',
+    credits5: 'قراءات كل يوم: ترتيب القطمارس من مشروع <a href="https://github.com/pierresaid/katameros-api">Katameros</a> برخصة MIT. وحكايات السنكسار محكية بكلام بسيط للأبلكيشن ده، ومش النص الرسمي، وعشان كده كل يوم معاه لينك للنص الكامل.',
     credits4: 'الأسفار القانونية الثانية: العربي ترجمة قديمة من <a href="https://ar.wikisource.org">ويكي مصدر</a>، واسم المترجم مش مكتوب هناك. كمّلنا باروخ ٥: ٦-٩ من نسخة كنيسة الأنبا بيشوي القبطية، وظبطنا أرقام الآيات ورجّعنا بعض الهمزات. الإنجليزي: Douay-Rheims لطوبيا ويهوديت وابن سيراخ وتتمة أستير ودانيال، والباقي World English Bible.'
   }
 };
@@ -176,6 +178,10 @@ const I = {
   find: icon('<circle cx="10.800" cy="10.800" r="6.300"/><path d="M15.500 15.500 20.500 20.500"/>'),
   x: icon('<path d="M6.500 6.500 17.500 17.500M17.500 6.500 6.500 17.500"/>'),
   back: icon('<path d="M15 5.500 8.500 12 15 18.500"/>'),
+  menu: icon('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+  today: icon('<path d="M12 3.500v17M7.500 8.500h9"/><path d="M4 20.500h16"/>'),
+  synax: icon('<circle cx="12" cy="8.500" r="3.600"/><path d="M5 20.500c.6-4.400 3.300-6.500 7-6.500s6.400 2.100 7 6.500M6.300 10.800a6.200 6.200 0 1 1 11.400 0"/>'),
+  calendar: icon('<path d="M5 5.500h14a1.500 1.500 0 0 1 1.500 1.500v12a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 19V7A1.500 1.500 0 0 1 5 5.500zM3.500 10h17M8 3.500v4M16 3.500v4"/>'),
   setup: icon('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/>')
 };
 
@@ -364,15 +370,31 @@ function renderFeed() {
   cards.forEach(c => seen.observe(c));
 }
 function renderChrome() {
-  const t = T[uiLang], lit = tab === 'feed' ? { you: 'feed', bible: 'bible', story: 'stories' }[mode] : tab === 'setup' ? 'window' : tab;
+  const t = T[uiLang], lit = tab === 'feed' ? { you: 'feed', bible: 'bible', story: 'stories' }[mode] : tab;
   document.documentElement.lang = uiLang; document.body.dataset.tab = tab;
   $('#langs').setAttribute('aria-label', t.lang);
   $('#langs').innerHTML = [['en', 'English'], ['ar', 'عربي'], ['cop', 'ⲣⲉⲙⲛⲭⲏⲙⲓ'], ['all', t.all]]
     .map(([k, n]) => `<button data-lang="${k}" class="${k}" ${k === 'cop' ? 'aria-label="Coptic"' : ''} aria-pressed="${verseLang === k}">${n}</button>`).join('');
-  $('#tabs').dir = uiLang === 'ar' ? 'rtl' : 'ltr';
-  $('#tabs').innerHTML = [['feed', t.read, I.feed], ['bible', t.bible, I.bible], ['stories', t.stories, I.stories], ['saved', t.saved, I.heart], ['window', t.window, I.window]]
-    .map(([k, n, i]) => `<button data-tab="${k}" ${lit === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('');
+  $('#bar').dir = $('#menu').dir = uiLang === 'ar' ? 'rtl' : 'ltr';
+  $('#open').setAttribute('aria-label', t.menu); $('#open').innerHTML ||= I.menu; $('#menu').setAttribute('aria-label', t.menu); $('#menu').dataset.on = lit;
 }
+/* The side menu. It is drawn when it opens, so the date is always right. */
+function openMenu() {
+  const t = T[uiLang], d = DAYS.S[uiLang], el = $('#menu'), on = el.dataset.on;
+  const row = ([k, n, i]) => `<button data-tab="${k}" ${on === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`;
+  el.innerHTML = `<button class="round shut" data-act="shut" aria-label="${t.close}">${I.x}</button>${DAYS.head()}<nav>${[['feed', t.read, I.feed], ['today', d.today, I.today], ['synax', d.synax, I.synax], ['calendar', d.calendar, I.calendar]].map(row).join('')}<hr>${[['bible', t.bibleTitle, I.bible], ['stories', t.storiesTitle, I.stories], ['saved', t.saved, I.heart], ['window', t.window, I.window], ['setup', t.setup, I.setup]].map(row).join('')}</nav>`;
+  el.classList.remove('out'); el.showModal(); el.scrollTop = 0;
+}
+function shutMenu(now) {
+  const el = $('#menu'); if (!el.open || el.classList.contains('out')) return;
+  if (now) return el.close();
+  el.classList.add('out'); setTimeout(() => { el.classList.remove('out'); el.close(); }, 190);
+}
+{ const el = $('#menu'); let x = 0;
+  el.addEventListener('click', e => { if (e.target === el && !el.classList.contains('out')) { const r = el.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right) shutMenu(); } });
+  el.addEventListener('cancel', e => { e.preventDefault(); shutMenu(); });
+  el.addEventListener('touchstart', e => { x = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener('touchend', e => { const by = e.changedTouches[0].clientX - x; if (uiLang === 'ar' ? by > 60 : by < -60) shutMenu(); }, { passive: true }); }
 
 /* ---------- My window: 12 petals, then 12 rounds, then 12 rim panes ---------- */
 const CROSS = '<path d="M-2.600-13h5.200v10.400h10.400v5.200h-10.400v10.400h-5.200v-10.400h-10.400v-5.200h10.400z"/>' +
@@ -488,6 +510,7 @@ async function renderPage() {
         return `<button data-shelf="${b}" style="--done:${n / of * 100}%"><b>${BOOKS[b][uiLang === 'ar' ? 1 : 0]}</b><span>${t.readOf(n, of)}</span></button>`; }).join('')}</div>`).join('')}</div>`;
     el.querySelector('input').value = query; await find();
   }
+  if (DAYS.pages[tab]) await DAYS.render(tab, el);
   if (tab === 'stories') el.innerHTML = `<h1>${t.storiesTitle}</h1><p>${t.storiesIntro}</p>${Object.keys(t.groups).map(g => `<h2>${t.groups[g]}</h2><div class="grid">${STORIES.filter(x => x.group === g).map(x =>
     `<div class="tile story" data-theme="${x.theme}"><button class="open" data-open="${x.items[0].id}">${emblem(x.emblem, x.theme)}<span class="txt"><b>${x.title[uiLang]}</b></span></button></div>`).join('')}</div>`).join('')}`;
   if (tab === 'setup') {
@@ -496,7 +519,7 @@ async function renderPage() {
       <ol class="steps">${t.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>
       <button class="go" style="margin-top:4px" data-act="copylink">${t.copy}</button><p class="small">${t.setupNote}</p>
       <button class="go quiet" data-act="getall">${store.get('offline', 0) === FILES.length ? t.gotAll : t.getAll}</button>
-      <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits4}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
+      <details><summary>${t.about}</summary><p class="small">${t.credits}</p><p class="small">${t.credits2}</p><p class="small">${t.credits4}</p><p class="small">${t.credits5}</p><p class="small">${t.credits3}</p></details><p class="small">${t.version} ${num(VERSION, uiLang)}</p>`;
   }
 }
 /* ---------- Search ---------- */
@@ -541,7 +564,7 @@ document.addEventListener('submit', e => { if (e.target.matches('.find')) { e.pr
 
 function show(next) {
   tab = next; paintFloor();
-  for (const id of ['feed', 'bible', 'stories', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
+  for (const id of ['feed', 'today', 'synax', 'calendar', 'bible', 'stories', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
   renderChrome();
   if (tab === 'feed') { goTo(current ?? list[0].id); armPane(); } else { const el = $('#' + tab), back = tab === 'bible' && !shelf && query ? findTop : 0; findTop = 0; renderPage().then(() => { if (back && !el.hidden) el.scrollTop = back; }); el.scrollTop = 0; }
 }
@@ -572,14 +595,20 @@ function doubleTap(e) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return doubleTap(e);
-  const { lang, tab: next, act, open, pane, filter: kind, part: half, shelf: book, idea, found } = b.dataset, card = () => item(b.closest('.card').dataset.id);
+  const { lang, tab: next, act, open, pane, filter: kind, part: half, shelf: book, idea, found, day, month, pick } = b.dataset, card = () => item(b.closest('.card').dataset.id);
   if (lang) {
     verseLang = lang; store.set('verse', lang);
     if (lang === 'en' || lang === 'ar') { uiLang = lang; store.set('ui', lang); }
     renderFeed(); renderChrome(); if (tab !== 'feed') renderPage();
-  } else if (next === 'feed') {
+  } else if (act === 'menu') openMenu();
+  else if (act === 'shut') shutMenu();
+  else if (next === 'feed') {
+    shutMenu();
     if (mode !== 'you') { const y = shelved.you; openFeed('you', y.list, y.current, y.nextAt); } else show('feed');
-  } else if (next) { if (next === 'bible') { if (tab === 'bible' && !shelf) query = ''; shelf = null; } show(next); }
+  } else if (next) { shutMenu(); if (DAYS.pages[next]) DAYS.open(day); if (next === 'bible') { if (tab === 'bible' && !shelf) query = ''; shelf = null; } show(next); }
+  else if (day) { DAYS.open(day); renderPage(); $('#' + tab).scrollTop = 0; }
+  else if (month) { DAYS.turnMonth(+month); renderPage(); }
+  else if (pick) { DAYS.pick(pick); renderPage().then(() => $('#picked').scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }
   else if (idea) { $('.find input').value = idea; ask(idea, true); }
   else if (found) { kindOf = found; showing = 20; find(); }
   else if (open) { if (tab === 'bible' && !shelf && query) findTop = $('#bible').scrollTop; openItem(open); }
