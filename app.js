@@ -84,18 +84,16 @@ const I = {
   window: icon('<path d="M5 21V10.500a7 7 0 0 1 14 0V21zM12 3.500V21M5 13h14"/>'),
   setup: icon('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/>')
 };
-const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ---------- Reading ---------- */
 function verseHTML(v, l, many) {
   const text = v.text[l], len = text.length;
   const fs = many ? (len > 130 ? 17 : 20) : len > 190 ? 21 : len > 130 ? 25 : len > 70 ? 30 : 38;
-  const words = many ? text : text.split(' ').map((w, i) => `<span style="--n:${i}">${w}</span>`).join(' ');
-  return `<p class="verse ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}" style="--fs:${fs}px">${words}</p>`;
+  return `<p class="verse ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}" style="--fs:${fs}px">${text}</p>`;
 }
 function cardHTML(v) {
   const t = T[uiLang], many = verseLang === 'all', on = saved.includes(v.id);
-  return `<article class="card" data-id="${v.id}" data-theme="${v.theme}" dir="${uiLang === 'ar' ? 'rtl' : 'ltr'}"><div class="body">
+  return `<canvas class="pic" aria-hidden="true"></canvas><div class="body">
     ${(many ? ['cop', 'ar', 'en'] : [verseLang]).map(l => verseHTML(v, l, many)).join('')}
     <div class="meta"><div><p class="ref">${ref(v)}</p>${v.lxx ? `<p class="agp">${t.agpeya(num(v.lxx, uiLang))}</p>` : ''}</div>
       <button class="round" data-act="share" aria-label="${t.share}">${I.share}</button>
@@ -103,16 +101,13 @@ function cardHTML(v) {
     <div class="panel" data-pane="why"><div class="seg" role="tablist">
       <button role="tab" data-pane="why" aria-selected="true">${t.why}</button><button role="tab" data-pane="do" aria-selected="false">${t.act}</button></div>
       <div class="stack"><p data-p="why">${v.why[uiLang]}</p><p data-p="do">${v.do[uiLang]}</p></div></div>
-  </div></article>`;
+  </div>`;
 }
 
 /* Reading a verse for three seconds lights one pane, once a day per verse */
 let timer;
 const seen = new IntersectionObserver(es => {
-  for (const e of es) {
-    e.target.classList.toggle('on', e.isIntersecting);
-    if (e.isIntersecting) { current = e.target.dataset.id; paintTheme(); armPane(); }
-  }
+  for (const e of es) if (e.isIntersecting) { current = e.target.dataset.id; armPane(); settle(); }
 }, { root: $('#feed'), rootMargin: '-50% 0px -50% 0px' });
 function armPane() {
   clearTimeout(timer);
@@ -122,59 +117,57 @@ function armPane() {
     rows.push({ id: current, day: today() }); fresh++; store.set('rows', rows);
   }, 3000);
 }
-function paintTheme() {
-  const theme = current ? byId[current].theme : 'courage';
-  document.body.dataset.theme = theme;
-  $('meta[name=theme-color]').content = GLASS[theme].ground;
+/* ---------- The feed ----------
+   Swiping must stay smooth, so nothing is drawn or changed while the feed moves.
+   Once it rests, the nearby cards are filled in and their windows painted, one at a time. */
+let cards = [], idle, touching = false;
+const AHEAD = [0, 1, 2, -1, 3, 4, -2];
+function fill(i) {
+  const el = cards[i];
+  if (el && !el.firstChild) el.innerHTML = cardHTML(order[i]);
+  return el;
 }
-
-/* ---------- The living window behind the verses ---------- */
-const glass = new Glass($('#glass'));
-let tops = [], pos = 0, litAt = 0, lastFrame = 0, frame = 0;
-function measure() {
-  const cards = [...document.querySelectorAll('.card')];
-  tops = cards.map(c => c.offsetTop); tops.push((tops.at(-1) || 0) + (cards.at(-1)?.offsetHeight || 1));
-  const d = Math.min(devicePixelRatio || 1, 1.75);
-  glass.size(Math.round(innerWidth * d), Math.round(innerHeight * d));
-  track();
+function paintCard(i) {
+  const pic = fill(i)?.querySelector('.pic'); if (!pic || pic.dataset.done) return false;
+  const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), g = pressGlass();
+  g.size(w, h);
+  if (!g.draw({ a: order[i], c: [w / 2, h * .25, Math.min(w * .6, h * .34)] })) return false;
+  pic.width = w; pic.height = h; pic.getContext('2d').drawImage(g.canvas, 0, 0);
+  pic.dataset.done = 1; return true;
 }
-function track() {
-  const y = $('#feed').scrollTop; let i = 0;
-  while (i < tops.length - 2 && tops[i + 1] <= y + .5) i++;
-  /* a card taller than the screen only starts turning once its end is reached */
-  const h = innerHeight, turnFrom = Math.max(tops[i], tops[i + 1] - h);
-  pos = i + Math.min(1, Math.max(0, (y - turnFrom) / h));
-  wake();
+function settle(wait = 160) { clearTimeout(idle); idle = setTimeout(prepare, wait); }
+function prepare() {
+  if (tab !== 'feed' || touching || document.hidden) return;
+  const i = order.indexOf(byId[current]);
+  for (const k of AHEAD) if (cards[i + k] && paintCard(i + k)) return settle(40);
+  /* free pictures that are far away */
+  cards.forEach((c, n) => { if (Math.abs(n - i) > 6) { const p = c.querySelector('.pic[data-done]'); if (p) { p.width = p.height = 0; delete p.dataset.done; } } });
 }
-function paint(now) {
-  frame = 0;
-  if (tab !== 'feed' || document.hidden || !tops.length) return;
-  const due = now - lastFrame > 30 || pos % 1;
-  if (due) {
-    lastFrame = now; if (!litAt) litAt = now;
-    const w = glass.canvas.width, h = glass.canvas.height, i = Math.min(Math.floor(pos), order.length - 1);
-    const r = Math.min(w * .6, h * .34), lit = still.matches ? 1 : 1 - (1 - Math.min(1, (now - litAt) / 1500)) ** 3;
-    glass.draw({ a: order[i], b: order[Math.min(i + 1, order.length - 1)], f: pos - i, c: [w / 2, h * .25, r], time: still.matches ? 4 : now / 1000 % 1000, lit });
-  }
-  if (!due || !still.matches) wake(); // a skipped frame must still be drawn, even with motion off
-}
-function wake() { if (!frame) frame = requestAnimationFrame(paint); }
-glass.onrestore = wake;
-$('#feed').addEventListener('scroll', track, { passive: true });
-addEventListener('resize', () => { measure(); if (tab === 'feed' && current) goTo(current); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { armPane(); wake(); } });
+$('#feed').addEventListener('scroll', () => settle(), { passive: true });
+$('#feed').addEventListener('touchstart', () => { touching = true; }, { passive: true });
+for (const ev of ['touchend', 'touchcancel']) $('#feed').addEventListener(ev, () => { touching = false; settle(); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { armPane(); settle(); } });
+let lastSize = '';
+addEventListener('resize', () => {
+  const size = innerWidth + 'x' + innerHeight; if (size === lastSize) return; lastSize = size;
+  document.querySelectorAll('.pic').forEach(p => delete p.dataset.done);
+  if (tab === 'feed' && current) goTo(current);
+});
 
 function goTo(id) {
-  const el = document.querySelector(`.card[data-id="${id}"]`);
-  if (el) { $('#feed').scrollTop = el.offsetTop; current = id; track(); }
+  const i = order.indexOf(byId[id]); if (i < 0) return;
+  current = id;
+  for (const k of [-1, 0, 1]) fill(i + k);
+  paintCard(i);
+  $('#feed').scrollTop = cards[i].offsetTop;
+  settle();
 }
 function renderFeed() {
-  const keep = current;
   seen.disconnect();
-  $('#feed').innerHTML = order.map(cardHTML).join('');
-  measure();
-  if (keep) goTo(keep); else current = order[0].id;
-  document.querySelectorAll('.card').forEach(c => seen.observe(c));
+  $('#feed').innerHTML = order.map(v => `<article class="card" data-id="${v.id}" data-theme="${v.theme}" dir="${uiLang === 'ar' ? 'rtl' : 'ltr'}"></article>`).join('');
+  cards = [...$('#feed').children];
+  if (tab === 'feed') goTo(current ?? order[0].id);
+  cards.forEach(c => seen.observe(c));
 }
 function renderChrome() {
   const t = T[uiLang];
@@ -185,7 +178,6 @@ function renderChrome() {
   $('#tabs').dir = uiLang === 'ar' ? 'rtl' : 'ltr';
   $('#tabs').innerHTML = [['feed', t.read, I.feed], ['window', t.window, I.window], ['saved', t.saved, I.heart], ['setup', t.setup, I.setup]]
     .map(([k, n, i]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('');
-  paintTheme();
 }
 
 /* ---------- My window: 12 petals, then 12 rounds, then 12 rim panes ---------- */
@@ -206,9 +198,8 @@ function roseSVG(list, { small = false, freshCount = 0 } = {}) {
     return `<g class="${isNew ? 'fresh' : ''}" style="animation-delay:${isNew ? Math.min(i - (n - freshCount), 12) * 110 + 250 : 0}ms"><g transform="rotate(${p.a})">
       <path class="lit" d="${p.d}" fill="${main}"/>${p.heart && !small ? `<path class="lit" d="${p.heart}" fill="${gold}"/>` : ''}</g></g>`;
   };
-  const glow = small ? '' : `<g class="halo">${set.slice(0, n).map((p, i) => `<path d="${p.d}" transform="rotate(${p.a})" fill="${glassOf(i)[0]}"/>`).join('')}</g>`;
   const shine = small || !n ? '' : `<radialGradient id="sun" gradientUnits="userSpaceOnUse" cx="-26" cy="-34" r="98"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>`;
-  return `<svg class="${small ? 'mini' : 'rose'}" viewBox="-95 -95 190 190" aria-hidden="true">${glow}<circle class="off" r="21.500"/>
+  return `<svg class="${small ? 'mini' : 'rose'}" viewBox="-95 -95 190 190" aria-hidden="true"><circle class="off" r="21.500"/>
     <g fill="${n ? '#ffd873' : 'rgb(255 255 255 / .34)'}">${CROSS}</g>${set.map(pane).join('')}${shine ? `<defs><clipPath id="lit">${set.slice(0, n).map(p => `<path d="${p.d}" transform="rotate(${p.a})"/>`).join('')}</clipPath>${shine}</defs><circle r="95" fill="url(#sun)" clip-path="url(#lit)" pointer-events="none"/>` : ''}</svg>`;
 }
 
@@ -219,6 +210,11 @@ function thumb(canvas, v) {
   const g = pressGlass(), w = 360, h = 320; g.size(w, h);
   canvas.width = w; canvas.height = h;
   if (g.draw({ a: v, c: [w / 2, h * .43, w * .42] })) canvas.getContext('2d').drawImage(g.canvas, 0, 0);
+}
+/* One at a time, so a long list opens instantly */
+function paintThumbs(list) {
+  const c = list.shift(); if (!c?.isConnected) return;
+  thumb(c, byId[c.dataset.thumb]); setTimeout(paintThumbs, 16, list);
 }
 function wrap(c, text, max) {
   const out = []; let line = '';
@@ -260,7 +256,7 @@ async function share(v) {
 /* ---------- Pages ---------- */
 function renderPage() {
   const t = T[uiLang], el = $('#' + tab);
-  el.dir = uiLang === 'ar' ? 'rtl' : 'ltr';
+  el.dir = uiLang === 'ar' ? 'rtl' : 'ltr'; el.dataset.theme = current ? byId[current].theme : 'courage';
   if (tab === 'window') {
     const good = rows.filter(r => byId[r.id]), of = d => good.filter(r => r.day === d), mine = of(today());
     const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -280,7 +276,7 @@ function renderPage() {
         <button class="open" data-open="${v.id}"><canvas data-thumb="${v.id}"></canvas><span class="txt"><span class="q ${l}" lang="${l}" dir="${l === 'ar' ? 'rtl' : 'ltr'}">${v.text[l]}</span><b>${ref(v)}</b></span></button>
         <button class="round" data-act="unsave" data-id="${v.id}" aria-label="${t.remove}" aria-pressed="true">${I.heart}</button></div>`).join('')}</div>`
       : `<div class="empty">${I.heart}<h1>${t.savedTitle}</h1><p>${t.savedEmpty}</p><button class="go" data-tab="feed">${t.winGo}</button></div>`;
-    el.querySelectorAll('[data-thumb]').forEach(c => thumb(c, byId[c.dataset.thumb]));
+    paintThumbs([...el.querySelectorAll('[data-thumb]')]);
   }
   if (tab === 'setup') {
     const local = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname);
@@ -294,7 +290,7 @@ function show(next) {
   tab = next;
   for (const id of ['feed', 'window', 'saved', 'setup']) $('#' + id).hidden = id !== tab;
   renderChrome();
-  if (tab === 'feed') { measure(); if (current) goTo(current); armPane(); } else { renderPage(); $('#' + tab).scrollTop = 0; }
+  if (tab === 'feed') { goTo(current ?? order[0].id); armPane(); } else { renderPage(); $('#' + tab).scrollTop = 0; }
 }
 
 /* ---------- Actions ---------- */
@@ -341,5 +337,4 @@ document.addEventListener('click', e => {
 });
 
 renderFeed(); show('feed');
-document.fonts?.ready.then(() => { measure(); if (tab === 'feed' && current) goTo(current); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { /* works online without it */ });

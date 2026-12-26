@@ -23,9 +23,9 @@ function design(v) {
 
 const FRAG = `
 precision highp float;
-uniform vec2 R; uniform vec3 C; uniform float T, F, L, FADE;
-uniform vec4 SA, SB; uniform vec3 PA[5], PB[5];
-const float PI = 3.14159265;
+uniform vec2 R; uniform vec3 C; uniform float FADE;
+uniform vec4 S; uniform vec3 P[5];
+const float T = 4., PI = 3.14159265;
 float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 float h2(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -34,11 +34,11 @@ float leaf(vec2 p, float mid, float len, float wid){
   p = abs(vec2(p.y, p.x - mid)); float r = (len*len + wid*wid) / (2.*wid), d = r - wid;
   return (p.y - len) * d > p.x * len ? length(p - vec2(0., len)) : length(p + vec2(d, 0.)) - r; }
 float cross_(vec2 p){ p = abs(p); if (p.y > p.x) p = p.yx;
-  vec2 b = abs(p - vec2(.07, 0.)) - vec2(.07, .024); float d = length(max(b, 0.)) + min(max(b.x, b.y), 0.);
+  vec2 b = abs(p - vec2(.055, 0.)) - vec2(.085, .024); float d = length(max(b, 0.)) + min(max(b.x, b.y), 0.);
   d = min(d, length(p - vec2(.158, 0.)) - .026); return min(d, length(p - vec2(.128, .034)) - .026); }
 void lay(inout vec3 col, inout float edge, inout float id, float d, vec3 c, float i){
   if (d < 0.) { col = c; edge = -d; id = i; } else edge = min(edge, d); }
-vec3 rose(vec2 p, vec4 S, vec3 g, vec3 a, vec3 b, vec3 c, vec3 gold, float lit){
+vec3 rose(vec2 p, vec4 S, vec3 g, vec3 a, vec3 b, vec3 c, vec3 gold){
   float r = length(p), n = S.x, w = 2.*PI/n, an = atan(p.x, -p.y);
   float k = floor(an/w + .5), f = an - k*w, k2 = floor(an/w), f2 = an - (k2+.5)*w;
   k = mod(k + n, n); k2 = mod(k2 + n, n);
@@ -60,27 +60,22 @@ vec3 rose(vec2 p, vec4 S, vec3 g, vec3 a, vec3 b, vec3 c, vec3 gold, float lit){
   float pane = .72 + .5*h1(id + S.y);
   float ripple = .82 + .3*noise(p*vec2(26., 8.) + S.y) ;
   float sun = .78 + .62*smoothstep(.75, .1, length(p - .45*vec2(sin(T*.21), cos(T*.17))));
-  float on = smoothstep(r - .25, r + .12, lit*1.3);
-  col = col*pane*ripple*sun*on + col*col*.35*on*sun;
+  col = col*pane*ripple*sun + col*col*.35*sun;
   col = mix(col, g*.5, 1. - smoothstep(.007, .007 + px, edge));
   return col; }
-vec3 scene(vec2 p, vec4 S, vec3 P0, vec3 P1, vec3 P2, vec3 P3, vec3 P4, float turn, float zoom){
-  float cs = cos(turn), sn = sin(turn), r0 = length(p); vec2 u = mat2(cs, -sn, sn, cs)*p/zoom;
-  float r = length(u), an = atan(p.x, -p.y) + turn;
+vec3 scene(vec2 p, vec4 S, vec3 P0, vec3 P1, vec3 P2, vec3 P3, vec3 P4){
+  float r = length(p), an = atan(p.x, -p.y);
   vec3 hue = mix(mix(P1, P2, .5 + .5*sin(an*2. + S.y)), P3, .35 + .35*sin(an*3. + 1.7*S.y));
   float ray = .45 + .55*noise(vec2(an*5. + S.y, T*.12)) * (.6 + .8*noise(vec2(an*17., T*.2)));
-  vec3 air = P0 + hue*(exp(-max(r - 1., 0.)*2.6)*.38 + ray*.34*exp(-max(r - 1., 0.)*1.1))*L;
+  vec3 air = P0 + hue*(exp(-max(r - 1., 0.)*2.6)*.38 + ray*.34*exp(-max(r - 1., 0.)*1.1));
   float px = 1.5/C.z;
-  if (r < 1. + px) air = mix(rose(u, S, P0, P1, P2, P3, P4, L), air, smoothstep(1. - px, 1. + px, r));
+  if (r < 1. + px) air = mix(rose(p, S, P0, P1, P2, P3, P4), air, smoothstep(1. - px, 1. + px, r));
   return air; }
 void main(){
   vec2 f = vec2(gl_FragCoord.x, R.y - gl_FragCoord.y); vec2 p = (f - C.xy)/C.z;
-  float m = smoothstep(.22, .78, F); vec3 col = vec3(0.);
-  if (m < 1.) col += (1. - m)*scene(p, SA, PA[0], PA[1], PA[2], PA[3], PA[4], F*1.3, 1. + F*.35);
-  if (m > 0.) col += m*scene(p, SB, PB[0], PB[1], PB[2], PB[3], PB[4], (F - 1.)*1.3, 1. - (1. - F)*.3);
-  vec3 g = mix(PA[0], PB[0], m);
-  col = mix(col, g*.85 + col*.12, FADE*smoothstep(.15, 1.2, p.y));
-  col += (h2(f + fract(T)) - .5)/128.;
+  vec3 col = scene(p, S, P[0], P[1], P[2], P[3], P[4]);
+  col = mix(col, P[0]*.85 + col*.12, FADE*smoothstep(.15, 1.2, p.y));
+  col += (h2(f) - .5)/128.;
   gl_FragColor = vec4(col, 1.); }`;
 
 class Glass {
@@ -88,7 +83,7 @@ class Glass {
     this.canvas = canvas;
     this.init();
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.gl = null; });
-    canvas.addEventListener('webglcontextrestored', () => { this.init(); this.onrestore?.(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.init(); });
   }
   init() {
     const gl = this.canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
@@ -103,19 +98,17 @@ class Glass {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    this.u = Object.fromEntries(['R', 'C', 'T', 'F', 'L', 'FADE', 'SA', 'SB', 'PA', 'PB'].map(n => [n, gl.getUniformLocation(pr, n)]));
+    this.u = Object.fromEntries(['R', 'C', 'FADE', 'S', 'P'].map(n => [n, gl.getUniformLocation(pr, n)]));
     this.gl = gl;
   }
   size(w, h) { if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } }
-  /* a, b: verses; f: how far the swipe is from a to b; c: centre x, y and radius in canvas pixels */
-  draw({ a, b = a, f = 0, c, time = 4, lit = 1, fade = 1 }) {
+  /* a: verse; c: centre x, y and radius in canvas pixels; fade: darken the lower part for text */
+  draw({ a, c, fade = 1 }) {
     const { gl, u } = this; if (!gl) return false;
-    const A = design(a), B = design(b);
+    const { shape, colours } = design(a);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    gl.uniform2f(u.R, this.canvas.width, this.canvas.height); gl.uniform3f(u.C, ...c);
-    gl.uniform1f(u.T, time); gl.uniform1f(u.F, f); gl.uniform1f(u.L, lit); gl.uniform1f(u.FADE, fade);
-    gl.uniform4f(u.SA, ...A.shape); gl.uniform4f(u.SB, ...B.shape);
-    gl.uniform3fv(u.PA, A.colours); gl.uniform3fv(u.PB, B.colours);
+    gl.uniform2f(u.R, this.canvas.width, this.canvas.height); gl.uniform3f(u.C, ...c); gl.uniform1f(u.FADE, fade);
+    gl.uniform4f(u.S, ...shape); gl.uniform3fv(u.P, colours);
     gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   }
 }
